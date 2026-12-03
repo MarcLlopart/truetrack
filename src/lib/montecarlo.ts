@@ -137,6 +137,12 @@ export interface PlanResult {
   invested: number[];
   /** Share of paths above the money put in, at each months[k]. */
   aboveInvested: number[];
+  /**
+   * Median over paths of the worst peak-to-trough fall so far, at each months[k]
+   * (0.25 = a 25% fall). Measured on month-end values of the portfolio's growth
+   * alone, so monthly additions don't hide falls; drops within a month are not seen.
+   */
+  medianMaxDrawdown: number[];
   final: {
     percentiles: Record<Percentile, number>;
     mean: number;
@@ -149,6 +155,45 @@ export interface PlanResult {
   annualVol: number;
   paths: number;
   seed: number;
+}
+
+/** k-th smallest value (0-based), partially reordering `a` in place (Hoare quickselect). */
+function select(a: Float64Array, k: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (lo < hi) {
+    const pivot = a[(lo + hi) >> 1];
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (a[i] < pivot) i++;
+      while (a[j] > pivot) j--;
+      if (i <= j) {
+        const t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        i++;
+        j--;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else return a[k];
+  }
+  return a[k];
+}
+
+/** Median, interpolated like percentile(…, 50); reorders `a`. */
+function median(a: Float64Array): number {
+  const idx = (a.length - 1) / 2;
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  const vLo = select(a, lo);
+  if (hi === lo) return vLo;
+  // After selecting `lo`, everything above index lo is >= vLo: the next order statistic is their minimum.
+  let vHi = Infinity;
+  for (let i = lo + 1; i < a.length; i++) if (a[i] < vHi) vHi = a[i];
+  return vLo + (vHi - vLo) * (idx - lo);
 }
 
 export const DEFAULT_SEED = 20261202;
@@ -193,13 +238,29 @@ export function simulatePlan(input: PlanInput): PlanResult {
 
   const z = normals(rng(seed));
   const values = new Float64Array(paths).fill(initial);
+  // Growth index per path (no contributions), its running peak and the worst fall so far.
+  const growth = new Float64Array(paths).fill(1);
+  const peak = new Float64Array(paths).fill(1);
+  const maxDd = new Float64Array(paths);
+  const ddSorted = new Float64Array(paths);
+  const medianMaxDrawdown = [0];
   const sorted = new Float64Array(paths);
   const monthIdx = [0];
   const bands = PERCENTILES.map(() => [initial]);
   const invested = [initial];
   const aboveInvested = [0];
   for (let m = 1; m <= months; m++) {
-    for (let p = 0; p < paths; p++) values[p] = values[p] * Math.exp(mu + sigma * z()) + monthly;
+    for (let p = 0; p < paths; p++) {
+      const g = Math.exp(mu + sigma * z());
+      values[p] = values[p] * g + monthly;
+      growth[p] *= g;
+      if (growth[p] > peak[p]) peak[p] = growth[p];
+      const dd = 1 - growth[p] / peak[p];
+      if (dd > maxDd[p]) maxDd[p] = dd;
+    }
+    // Median without a full sort: quickselect is O(paths) per month.
+    ddSorted.set(maxDd);
+    medianMaxDrawdown.push(median(ddSorted));
     sorted.set(values);
     sorted.sort();
     PERCENTILES.forEach((pc, j) => bands[j].push(percentile(sorted, pc)));
@@ -230,6 +291,7 @@ export function simulatePlan(input: PlanInput): PlanResult {
     bands,
     invested,
     aboveInvested,
+    medianMaxDrawdown,
     final: {
       percentiles: Object.fromEntries(PERCENTILES.map((pc, j) => [pc, bands[j][months]])) as Record<Percentile, number>,
       mean: sum / paths,
@@ -259,6 +321,7 @@ export function atHorizon(result: PlanResult, months: number): PlanResult {
     bands,
     invested: result.invested.slice(0, n),
     aboveInvested: result.aboveInvested.slice(0, n),
+    medianMaxDrawdown: result.medianMaxDrawdown.slice(0, n),
     final: {
       percentiles: Object.fromEntries(PERCENTILES.map((pc, j) => [pc, bands[j][months]])) as Record<Percentile, number>,
       mean: NaN,
@@ -266,4 +329,31 @@ export function atHorizon(result: PlanResult, months: number): PlanResult {
       probabilityAboveInvested: result.aboveInvested[months],
     },
   };
+}
+
+/**
+ * The yearly return that turns the money put in into `value` by the end of the
+ * result: initial at month 0, `monthly` at each month-end (as simulated). A
+ * money-weighted rate, solved by bisection; null when it can't be defined.
+ */
+export function impliedAnnualReturn(result: PlanResult, value: number): number | null {
+  const M = result.months[result.months.length - 1];
+  const initial = result.invested[0];
+  const monthly = M > 0 ? result.invested[1] - result.invested[0] : 0;
+  if (M <= 0 || !(value > 0) || !(initial + monthly > 0)) return null;
+  const fv = (r: number) => {
+    const g = 1 + r;
+    let total = initial * g ** M;
+    for (let k = 1; k <= M; k++) total += monthly * g ** (M - k);
+    return total;
+  };
+  let lo = -0.99;
+  let hi = 1;
+  if (fv(lo) > value || fv(hi) < value) return null;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (fv(mid) < value) lo = mid;
+    else hi = mid;
+  }
+  return (1 + (lo + hi) / 2) ** 12 - 1;
 }

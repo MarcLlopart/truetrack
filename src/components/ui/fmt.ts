@@ -55,5 +55,6 @@ export function displayName(name: string): string {
     .replace(/\s*Tokeni[sz]ed.*$/i, "")
     .replace(/\s+(Common Stock|Corp\.?|Inc\.?)$/gi, "")
     .replace(/\s+(Common Stock|Corp\.?|Inc\.?)$/gi, "")
+    .replace(/[\s,]+$/, "")
     .trim();
 }

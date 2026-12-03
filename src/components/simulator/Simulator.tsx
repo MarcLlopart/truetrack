@@ -9,8 +9,9 @@ import type { AssetsResponse, TokenizedAsset } from "@/lib/types";
 import { getJson, isoDate, pct, usd } from "../format";
 import { ConnectWallet } from "../wallet/ConnectWallet";
 import { useWallet } from "../wallet/wallet-context";
-import { AssetPicker, slotColor, type Pick } from "./AssetPicker";
+import { AssetPicker, MAX_ASSETS, slotColor, type Pick } from "./AssetPicker";
 import { CompareChart } from "./CompareChart";
+import { CompareKpiCells, SimKpis } from "./SimKpis";
 import { monthLabel, ProjectionChart } from "./FanChart";
 import {
   DEFAULT_SETTINGS,
@@ -93,11 +94,27 @@ export function Simulator() {
         setAssets(list);
         setAssetsAt(d.fetchedAt);
         const saved = loadPlans(list);
-        if (saved) {
-          setPlans(saved.plans);
-          setActiveId(saved.plans[saved.active].id);
-          setSettings(saved.settings);
+        let restoredPlans = saved?.plans ?? null;
+        // "Simulate with it" links (e.g. from a mover's explanation) arrive as ?add=<coinId>.
+        const addId = new URLSearchParams(window.location.search).get("add");
+        const toAdd = addId ? list.find((a) => a.id === addId) : undefined;
+        if (toAdd) {
+          const base = restoredPlans ?? [newPlan([])];
+          const activeIdx = saved ? saved.active : 0;
+          const target = base[activeIdx];
+          const has = target.picks.some((k) => (k.asset.rwaId ?? k.asset.id) === (toAdd.rwaId ?? toAdd.id));
+          if (!has && target.picks.length < MAX_ASSETS) {
+            const picks = [...target.picks, { asset: toAdd, weight: 0 }];
+            const updated = { ...target, picks: picks.map((k) => ({ ...k, weight: 1 / picks.length })) };
+            restoredPlans = base.map((p, i) => (i === activeIdx ? updated : p));
+          }
+          window.history.replaceState(null, "", window.location.pathname);
         }
+        if (restoredPlans) {
+          setPlans(restoredPlans);
+          setActiveId(restoredPlans[saved ? saved.active : 0].id);
+        }
+        if (saved) setSettings(saved.settings);
         setRestored(true);
       })
       .catch((e) => setAssetsError(e instanceof Error ? e.message : "Could not load assets."));
@@ -471,6 +488,9 @@ function Results({
                 <th>Median</th>
                 <th>Good case · 95th</th>
                 <th>Ends above money put in</th>
+                <th>Median return / yr</th>
+                <th>Volatility / yr</th>
+                <th>Typical worst drop</th>
                 <th>Days of history</th>
               </tr>
             </thead>
@@ -489,6 +509,7 @@ function Results({
                   <td>{usd(i.result.final.percentiles[50], 0)}</td>
                   <td>{usd(i.result.final.percentiles[95], 0)}</td>
                   <td>{pct(i.result.final.probabilityAboveInvested, 0)}</td>
+                  <CompareKpiCells result={i.result} />
                   <td>{i.estimates.observations}</td>
                 </tr>
               ))}
@@ -505,7 +526,9 @@ function Results({
         </>
       ) : null}
 
-      <ProjectionChart result={result} years={years} onYears={onYears} horizons={HORIZON_YEARS} />
+      <ProjectionChart result={result} years={years} onYears={onYears} horizons={HORIZON_YEARS}>
+        <SimKpis result={result} estimates={est} years={years} />
+      </ProjectionChart>
       <p className="small ink2">
         <strong>A simulation, not a forecast or investment advice.</strong>{" "}
         {run.settings.drift === "zero"

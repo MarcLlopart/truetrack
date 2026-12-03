@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { usd, usdCompact } from "./fmt";
+import { signedPct, usd, usdCompact, utcTime } from "./fmt";
+import { WhyPanel } from "../home/WhyPanel";
 import { TokenLogo } from "./TokenLogo";
 import { Change, GapBadge } from "./truth";
 
 /** When the real move was measured: today in the regular session, else pre-market / after hours. */
 const MOVE_WHEN: Record<string, string> = { regular: "today", pre: "pre-market", post: "after hours" };
+const SESSION_NOW: Record<string, string> = { pre: "in pre-market", post: "after hours", closed: "while the US market was closed" };
 
 /** A stock with all its Solana tokens, reduced to what a movers row shows. */
 export type MoverItem = {
@@ -26,6 +28,12 @@ export type MoverItem = {
   realChange: number | null;
   realSession: string | null;
   issuers: string[];
+  /** CoinGecko RWA id of the stock, for the explainer; null when the token isn't linked to one. */
+  rwaId?: string | null;
+  /** Every token of the stock, for the "Why" row. */
+  tokens?: { symbol: string; issuer: string | null; change: number | null }[];
+  /** Move since the last US close, from the story's closed-market data (when available). */
+  closed?: { movePct: number; closeAt: string; nowSession: "pre" | "post" | "closed" } | null;
 };
 
 type Tab = "gainers" | "losers" | "traded";
@@ -41,19 +49,58 @@ function realChip(m: MoverItem) {
   return `Real stock ${arrow}${Math.abs(m.realChange).toFixed(2)}% ${MOVE_WHEN[m.realSession] ?? ""}`;
 }
 
+/** Facts already on the page, put side by side. No causes, no news: those need a cited source. */
+function whyFacts(m: MoverItem): string[] {
+  const out: string[] = [];
+  if (m.change != null) {
+    if (m.realChange != null && m.ticker && m.realSession) {
+      out.push(
+        `The tokens moved ${signedPct(m.change)} in 24h; the real ${m.ticker} moved ${signedPct(m.realChange)} ${MOVE_WHEN[m.realSession] ?? ""} (since its last close).`,
+      );
+    } else if (m.ticker) {
+      out.push(`The tokens moved ${signedPct(m.change)} in 24h; no real ${m.ticker} move is available to compare with.`);
+    } else {
+      out.push(`The tokens moved ${signedPct(m.change)} in 24h. There is no public share price to compare with.`);
+    }
+  }
+  const moves = (m.tokens ?? []).filter((t) => t.change != null);
+  if (moves.length > 1) {
+    const lo = Math.min(...moves.map((t) => t.change!));
+    const hi = Math.max(...moves.map((t) => t.change!));
+    out.push(
+      hi - lo < 1
+        ? `All ${moves.length} issuers' tokens moved together, between ${signedPct(lo)} and ${signedPct(hi)}: the move is in the stock, not one issuer.`
+        : `The ${moves.length} issuers' tokens disagree, from ${signedPct(lo)} to ${signedPct(hi)}: check which token you hold.`,
+    );
+  }
+  if (m.closed) {
+    out.push(
+      `Since the US close at ${utcTime(m.closed.closeAt)}, the tokens moved ${signedPct(m.closed.movePct)} ${SESSION_NOW[m.closed.nowSession] ?? ""}.`,
+    );
+  }
+  if (m.basisDiffers) out.push("The token is priced on a different basis from one share, so no gap to the real price is shown.");
+  else if (m.gapPct != null)
+    out.push(`Right now the main token trades ${Math.abs(m.gapPct).toFixed(2)}% ${m.gapPct >= 0 ? "above" : "below"} the real price.`);
+  return out;
+}
+
 export function MoverRow({ m }: { m: MoverItem }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   const sub = m.issuers.length > 1 ? `${m.issuers.length} tokens · ${m.issuers.join(", ")}` : `${m.leadSymbol} · ${m.issuers[0] ?? ""}`;
   const chip = realChip(m);
   return (
-    <Link href={`/asset/${m.leadId}`} className="list-row">
-      <TokenLogo src={m.image} label={m.ticker ?? m.leadSymbol} />
-      <div className="mid">
-        <div className="t1">{m.name}</div>
-        <div className="t2">{sub}</div>
-        {chip ? <span className="reason">{chip}</span> : null}
-      </div>
-      <div className="cols">
-        <span className="col" style={{ width: 150 }}>
+    <div className={`mover${open ? " open" : ""}`}>
+      <div className="mover-row">
+        <Link href={`/asset/${m.leadId}`} className="mover-name">
+          <TokenLogo src={m.image} label={m.ticker ?? m.leadSymbol} />
+          <span className="mid">
+            <span className="t1">{m.name}</span>
+            <span className="t2">{sub}</span>
+            {chip ? <span className="reason">{chip}</span> : null}
+          </span>
+        </Link>
+        <span className="c-real">
           {m.realChange != null ? (
             <>
               <Change pct={m.realChange} /> <span className="muted small">{MOVE_WHEN[m.realSession ?? ""] ?? ""}</span>
@@ -62,18 +109,31 @@ export function MoverRow({ m }: { m: MoverItem }) {
             <span className="muted">—</span>
           )}
         </span>
-        <span className="col" style={{ width: 80 }}>
-          {usdCompact(m.volume)}
-        </span>
-        <span className="col" style={{ width: 150 }}>
+        <span className="c-vol">{usdCompact(m.volume)}</span>
+        <span className="c-gap">
           <GapBadge gapPct={m.gapPct} basisDiffers={m.basisDiffers} />
         </span>
+        <span className="c-tok">
+          <span className="price">{usd(m.price)}</span>
+          <Change pct={m.change} />
+        </span>
+        <button
+          type="button"
+          className="why-toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={`Why did ${m.name} move?`}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <span aria-hidden>{open ? "Hide" : "Why"}</span>
+        </button>
       </div>
-      <div className="end" style={{ minWidth: 86 }}>
-        <div style={{ fontWeight: 600 }}>{usd(m.price)}</div>
-        <Change pct={m.change} />
-      </div>
-    </Link>
+      {open ? (
+        <div className="why" id={panelId} role="region" aria-label={`Why ${m.name} moved`}>
+          <WhyPanel rwaId={m.rwaId ?? null} fallback={whyFacts(m)} leadId={m.leadId} />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -81,7 +141,7 @@ export function MoversTabs({ lists, initial = "losers" }: { lists: Record<Tab, M
   const [tab, setTab] = useState<Tab>(initial);
   const items = lists[tab];
   return (
-    <div className="card" style={{ overflow: "hidden" }}>
+    <div className="card movers" style={{ overflow: "hidden" }}>
       <div className="card-head">
         <h2 style={{ fontSize: 18 }}>What moved</h2>
         <div className="tabs" role="group" aria-label="Sort movers">
@@ -96,26 +156,16 @@ export function MoversTabs({ lists, initial = "losers" }: { lists: Record<Tab, M
           Volume ≥ $1M
         </span>
       </div>
-      <div className="list-row hide-mobile" style={{ minHeight: 0, paddingTop: 8, paddingBottom: 8 }} aria-hidden>
-        <span className="col-head" style={{ flex: 1 }}>
-          Stock
-        </span>
-        <span className="cols col-head">
-          <span className="col" style={{ width: 150 }}>
-            Real stock
-          </span>
-          <span className="col" style={{ width: 80 }}>
-            Volume 24h
-          </span>
-          <span className="col" style={{ width: 150 }}>
-            Token vs real
-          </span>
-        </span>
-        <span className="col-head col" style={{ minWidth: 86 }}>
-          Token 24h
-        </span>
+      <div className="mover-row movers-head" aria-hidden>
+        <span className="col-head">Stock</span>
+        <span className="col-head c-real">Real stock</span>
+        <span className="col-head c-vol">Volume 24h</span>
+        <span className="col-head c-gap">Token vs real</span>
+        <span className="col-head c-tok">Token 24h</span>
+        <span />
       </div>
       {items.length ? items.map((m) => <MoverRow key={m.key} m={m} />) : <p className="card-pad muted">No liquid movers right now.</p>}
     </div>
   );
 }
+

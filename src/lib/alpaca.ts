@@ -190,3 +190,84 @@ export function recentTradingDays(now: number, calendar: Map<string, TradingDay>
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Calendar range and corporate actions (used by calendar.ts)
+// ---------------------------------------------------------------------------
+
+/** US trading days (holidays and half days included) between two New York dates, inclusive. */
+export async function getTradingDaysBetween(start: string, end: string): Promise<TradingDay[]> {
+  const rows = await get<{ date: string; open: string; close: string; session_open: string; session_close: string }[]>(
+    `${TRADING_BASE}/calendar?start=${start}&end=${end}`,
+  );
+  return rows.map((r) => ({
+    date: r.date,
+    preOpen: minutes(r.session_open),
+    open: minutes(r.open),
+    close: minutes(r.close),
+    postClose: minutes(r.session_close),
+  }));
+}
+
+export type AlpacaDividend = {
+  symbol: string;
+  exDate: string;
+  recordDate: string | null;
+  payableDate: string | null;
+  /** Cash per share, in the dividend's currency (USD for US listings). */
+  rate: number;
+  special: boolean;
+};
+
+export type AlpacaSplit = {
+  symbol: string;
+  exDate: string;
+  oldRate: number;
+  newRate: number;
+  kind: "forward" | "reverse";
+};
+
+/** Cash dividends and splits for US symbols with an ex-date between two dates (Alpaca corporate actions). */
+export async function getCorporateActions(
+  symbols: string[],
+  start: string,
+  end: string,
+): Promise<{ dividends: AlpacaDividend[]; splits: AlpacaSplit[] }> {
+  type Raw = {
+    cash_dividends?: { symbol: string; ex_date: string; record_date?: string; payable_date?: string; rate: number; special?: boolean }[];
+    forward_splits?: { symbol: string; ex_date: string; old_rate: number; new_rate: number }[];
+    reverse_splits?: { symbol: string; ex_date: string; old_rate: number; new_rate: number }[];
+  };
+  const dividends: AlpacaDividend[] = [];
+  const splits: AlpacaSplit[] = [];
+  const unique = [...new Set(symbols)];
+  for (let i = 0; i < unique.length; i += 100) {
+    let pageToken: string | undefined;
+    for (let page = 0; page < 10; page++) {
+      const url = new URL(`${DATA_BASE.replace("/v2", "/v1")}/corporate-actions`);
+      url.searchParams.set("symbols", unique.slice(i, i + 100).join(","));
+      url.searchParams.set("types", "cash_dividend,forward_split,reverse_split");
+      url.searchParams.set("start", start);
+      url.searchParams.set("end", end);
+      url.searchParams.set("limit", "1000");
+      if (pageToken) url.searchParams.set("page_token", pageToken);
+      const res = await get<{ corporate_actions: Raw; next_page_token?: string | null }>(url.toString());
+      const ca = res.corporate_actions ?? {};
+      for (const d of ca.cash_dividends ?? []) {
+        dividends.push({
+          symbol: d.symbol,
+          exDate: d.ex_date,
+          recordDate: d.record_date ?? null,
+          payableDate: d.payable_date ?? null,
+          rate: d.rate,
+          special: !!d.special,
+        });
+      }
+      for (const s of ca.forward_splits ?? []) splits.push({ symbol: s.symbol, exDate: s.ex_date, oldRate: s.old_rate, newRate: s.new_rate, kind: "forward" });
+      for (const s of ca.reverse_splits ?? []) splits.push({ symbol: s.symbol, exDate: s.ex_date, oldRate: s.old_rate, newRate: s.new_rate, kind: "reverse" });
+      pageToken = res.next_page_token ?? undefined;
+      if (!pageToken) break;
+    }
+  }
+  return { dividends, splits };
+}

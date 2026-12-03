@@ -60,11 +60,14 @@ export function ProjectionChart({
   years,
   onYears,
   horizons,
+  children,
 }: {
   result: PlanResult;
   years: number;
   onYears: (years: number) => void;
   horizons: readonly number[];
+  /** Shown between the headline figures and the chart (the KPI band). */
+  children?: React.ReactNode;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   // Draw at the real width, so the chart keeps its height and text size on phones.
@@ -109,6 +112,7 @@ export function ProjectionChart({
           Likely {usd(p25[k], 0)} – {usd(p75[k], 0)} · 9 in 10 between {usd(p5[k], 0)} and {usd(p95[k], 0)}
         </div>
       </div>
+      {children}
       <div ref={boxRef}>
       <svg
         className={styles.svg}
