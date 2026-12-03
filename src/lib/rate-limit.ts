@@ -15,8 +15,10 @@ const MAX_TRACKED = 10_000;
 
 const hits = new Map<string, { count: number; resetAt: number }>();
 
-/** Client IP from the proxy headers set by the host (Vercel sets x-forwarded-for). */
+/** Client IP from the host's headers: Cloudflare's CF-Connecting-IP (not spoofable there), else x-forwarded-for (Vercel). */
 export function clientIp(request: Request): string {
+  const cf = request.headers.get("cf-connecting-ip");
+  if (cf) return cf.trim().slice(0, 64);
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim().slice(0, 64);
   return request.headers.get("x-real-ip")?.trim().slice(0, 64) || "unknown";

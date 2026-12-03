@@ -56,7 +56,7 @@ async function calendarOrNull(ms: number): Promise<CalendarData | null> {
  * the data layer's calendar (earnings, splits, economy, market closures).
  * Every row shows only what its source states; sources are credited below.
  */
-export async function KeyDates() {
+export async function KeyDates({ fullCalendarLink = true }: { fullCalendarLink?: boolean } = {}) {
   await connection();
   const cal = await calendarOrNull(8000);
   if (!cal) {
@@ -141,6 +141,11 @@ export async function KeyDates() {
         </p>
       ) : null}
 
+      {fullCalendarLink ? (
+        <Link href="/calendar" className="btn btn-secondary btn-block" style={{ marginTop: 6 }}>
+          Full economic calendar
+        </Link>
+      ) : null}
       <details className="how">
         <summary>How importance is decided</summary>
         <p>{cal.importanceRule}</p>

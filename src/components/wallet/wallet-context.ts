@@ -24,6 +24,27 @@ export interface SolanaWallet {
   disconnect: () => Promise<void>;
   /** Asks the wallet to sign a serialized transaction; the wallet shows it to the user first. */
   signTransaction: (transaction: Uint8Array) => Promise<Uint8Array>;
+  /** Every wallet connected in this session (e.g. the Privy wallet plus Phantom). */
+  wallets: ConnectedWalletInfo[];
+  /** Opens the wallet picker to connect an extra external wallet (Phantom, Solflare, …) without changing the sign-in. */
+  connectExternal: () => void;
+  /**
+   * Asks the wallet at `from` to sign and send a serialized transaction. The wallet
+   * shows it to the user first; returns the base58 signature.
+   */
+  signAndSendWith: (from: string, transaction: Uint8Array) => Promise<string>;
+  /**
+   * Privy's funding modal (card / bank on-ramp, or crypto from another chain or an
+   * exchange) paying USDC on Solana into `to`. Null when Privy isn't configured.
+   * Rejects when the user closes it or the method isn't enabled for the app.
+   */
+  fundWithPrivy: ((to: string) => Promise<void>) | null;
+}
+
+export interface ConnectedWalletInfo {
+  address: string;
+  name: string;
+  embedded: boolean;
 }
 
 const notConnected = async (): Promise<never> => {
@@ -40,6 +61,10 @@ export const UNCONFIGURED_WALLET: SolanaWallet = {
   connect: () => {},
   disconnect: async () => {},
   signTransaction: notConnected,
+  wallets: [],
+  connectExternal: () => {},
+  signAndSendWith: notConnected,
+  fundWithPrivy: null,
 };
 
 export const WalletContext = createContext<SolanaWallet>(UNCONFIGURED_WALLET);

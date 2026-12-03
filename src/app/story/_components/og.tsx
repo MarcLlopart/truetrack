@@ -1,9 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { ImageResponse } from "next/og";
 
 import { factText, type Story } from "../_data/story";
+// Both SIL Open Font License, embedded as a generated module (no filesystem: works on Cloudflare Workers).
+import { ogFonts } from "../_fonts/fonts";
 import { realPriceCredit } from "@/components/ui/attribution";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -11,8 +10,6 @@ export const OG_SIZE = { width: 1200, height: 630 };
 const COLOR = { up: "#0a7a35", down: "#c42b2b", neutral: "#80868f" } as const;
 const MARK = { up: "▲", down: "▼", neutral: "◆" } as const;
 
-// Both SIL Open Font License, vendored in src/app/story/_fonts.
-const font = (file: string) => readFile(join(process.cwd(), "src/app/story/_fonts", file));
 
 function longDate(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -104,8 +101,8 @@ export async function storyImage(story: Story | null, note?: string) {
     {
       ...OG_SIZE,
       fonts: [
-        { name: "Sans", data: await font("Geist-Regular.ttf"), weight: 400, style: "normal" },
-        { name: "Serif", data: await font("SourceSerif4-SemiBold.ttf"), weight: 600, style: "normal" },
+        { name: "Sans", data: ogFonts().geist, weight: 400, style: "normal" },
+        { name: "Serif", data: ogFonts().serif, weight: 600, style: "normal" },
       ],
     },
   );

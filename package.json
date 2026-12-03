@@ -9,7 +9,13 @@
     "lint": "eslint",
     "check:reference": "NODE_OPTIONS='--no-network-family-autoselection --dns-result-order=ipv4first' tsx --conditions=react-server --env-file-if-exists=.env.local scripts/check-reference.ts",
     "check:rwa": "NODE_OPTIONS='--no-network-family-autoselection --dns-result-order=ipv4first' tsx --conditions=react-server --env-file-if-exists=.env.local scripts/check-rwa.ts",
-    "data:rwa-index": "NODE_OPTIONS='--no-network-family-autoselection --dns-result-order=ipv4first' tsx --conditions=react-server --env-file-if-exists=.env.local scripts/build-rwa-index.ts"
+    "data:rwa-index": "NODE_OPTIONS='--no-network-family-autoselection --dns-result-order=ipv4first' tsx --conditions=react-server --env-file-if-exists=.env.local scripts/build-rwa-index.ts",
+    "cf:build": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && node scripts/cf-strip-env.mjs && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && node scripts/cf-strip-env.mjs && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "data:og-fonts": "node scripts/build-og-fonts.mjs"
   },
   "dependencies": {
     "@privy-io/react-auth": "^3.52.1",
@@ -18,19 +24,23 @@
     "@solana-program/token": "^0.18.0",
     "@solana/kit": "^8.6.0",
     "next": "16.4.6",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
     "yahoo-finance2": "^4.0.6"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@solana/actions-spec": "^2.4.2",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.170.0"
   }
 }

@@ -158,10 +158,14 @@ const snapshot: SolanaRwaIndex = {
 };
 
 /**
- * Serverless functions are frozen or killed after the response, so a
- * 2-minute background build would never finish there; they use the snapshot.
+ * Serverless functions and Cloudflare Workers are frozen or killed after the
+ * response (Workers have no waitUntil here), so a background build would never
+ * finish and each new instance would restart it: they use the snapshot.
+ * Refresh it there with `npm run data:rwa-index` and a redeploy.
  */
-const canBuildInBackground = !process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME && !process.env.NETLIFY;
+const onCloudflareWorkers = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+const canBuildInBackground =
+  !process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME && !process.env.NETLIFY && !onCloudflareWorkers;
 
 // On globalThis so it survives module reloads in dev and is shared across route bundles.
 type State = { live: SolanaRwaIndex | null; building: boolean; nextAttempt: number };

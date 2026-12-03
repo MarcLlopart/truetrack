@@ -138,6 +138,9 @@ function AddressMenu() {
           <Link href="/wallet" role="menuitem" style={item} onClick={() => setOpen(false)}>
             View portfolio
           </Link>
+          <Link href="/wallet#deposit" role="menuitem" style={item} onClick={() => setOpen(false)}>
+            Deposit
+          </Link>
           <button
             type="button"
             role="menuitem"

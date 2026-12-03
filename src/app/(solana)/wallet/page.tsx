@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ConnectWallet } from "@/components/wallet/ConnectWallet";
+import { DepositPanel } from "@/components/wallet/DepositPanel";
 import { Holdings } from "@/components/wallet/Holdings";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function WalletPage() {
         <ConnectWallet />
       </div>
       <Holdings />
+      <DepositPanel />
     </div>
   );
 }

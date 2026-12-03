@@ -1797,3 +1797,63 @@ details.how li {
 .why-reasons li.why-outdated a {
   color: var(--muted);
 }
+
+/* ---------- /calendar: Investing.com widget ---------- */
+.inv-cal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inv-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inv-selects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.inv-frame {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  /* The widget is light-only: a white panel in both themes. */
+  background: #ffffff;
+}
+.inv-frame iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+/* Investing.com's attribution uses fixed colours (#333 / #06529D): keep it on a light chip so it stays readable in dark mode. */
+.inv-attribution {
+  align-self: flex-start;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+@media (min-width: 960px) {
+  .calendar-grid {
+    align-items: start;
+  }
+}
+/* Phones: the widget's table has a fixed minimum width, so the frame scrolls sideways instead of clipping columns. */
+@media (max-width: 600px) {
+  .inv-frame {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .inv-frame iframe {
+    width: 520px;
+    min-width: 520px;
+  }
+}
+.inv-hint {
+  display: none;
+}
+@media (max-width: 600px) {
+  .inv-hint {
+    display: block;
+  }
+}

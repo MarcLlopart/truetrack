@@ -1,16 +1,32 @@
 "use client";
 
-import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
-import { PrivyProvider, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
-import { toSolanaWalletConnectors, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
+import { createSolanaRpc, createSolanaRpcSubscriptions, getBase58Decoder } from "@solana/kit";
+import { PrivyProvider, useDepositFunds, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
+import {
+  toSolanaWalletConnectors,
+  useSignAndSendTransaction,
+  useSignTransaction,
+  useWallets,
+} from "@privy-io/react-auth/solana";
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
-import { UNCONFIGURED_WALLET, WalletContext, type SolanaWallet } from "./wallet-context";
+import { SOLANA_MAINNET_CAIP2 } from "@/lib/addresses";
+
+import { UNCONFIGURED_WALLET, WalletContext, type ConnectedWalletInfo, type SolanaWallet } from "./wallet-context";
 
 /** Public Privy app ID (not a secret). Without it the app still works read-only. */
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID?.trim() ?? "";
 
 const solanaConnectors = toSolanaWalletConnectors({ shouldAutoConnect: true });
+
+/**
+ * Reown (WalletConnect) project ID for the desktop QR option. Public. Without it
+ * Privy falls back to its own shared project ID, which works but is shared by
+ * every Privy app; set ours for production.
+ */
+const WALLETCONNECT_PROJECT_ID = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() || undefined;
+
+const isPrivyWallet = (name: string) => /privy/i.test(name);
 
 /** Created once: reads and simulations go through our server (see /api/rpc), so any RPC key stays server-side. */
 const SOLANA_RPCS = {
@@ -88,6 +104,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         solana: { createOnLogin: "users-without-wallets" },
         ethereum: { createOnLogin: "off" },
       },
+      ...(WALLETCONNECT_PROJECT_ID ? { walletConnectCloudProjectId: WALLETCONNECT_PROJECT_ID } : {}),
       externalWallets: { solana: { connectors: solanaConnectors, chain: "solana:mainnet" } },
       solana: {
         rpcs: SOLANA_RPCS,
@@ -106,9 +123,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
 /** Maps Privy's hooks onto the app's SolanaWallet context. */
 function PrivyBridge({ children }: { children: ReactNode }) {
-  const { ready, authenticated, user, logout, connectOrCreateWallet } = usePrivy();
+  const { ready, authenticated, user, logout, connectOrCreateWallet, connectWallet } = usePrivy();
   const { wallets, ready: walletsReady } = useWallets();
   const { signTransaction: privySign } = useSignTransaction();
+  const { signAndSendTransaction: privySignAndSend } = useSignAndSendTransaction();
+  const { depositFunds } = useDepositFunds();
+
+  const fundWithPrivy = useCallback(
+    async (to: string) => {
+      // USDC on Solana into `to`; Privy offers whichever methods the dashboard enables.
+      await depositFunds({
+        destination: { asset: "usdc", chain: SOLANA_MAINNET_CAIP2, wallet: to },
+        fiat: { defaultAmount: "50" },
+        crypto: {},
+      });
+    },
+    [depositFunds],
+  );
 
   // Prefer the wallet the user signed in with; otherwise the first connected one.
   // An external wallet counts as connected without a Privy login: connecting it
@@ -116,7 +147,32 @@ function PrivyBridge({ children }: { children: ReactNode }) {
   // Wallets that approved this site before reconnect silently on the next visit.
   const primary = user?.wallet?.chainType === "solana" ? user.wallet.address : undefined;
   const wallet = wallets.find((w) => w.address === primary) ?? wallets[0] ?? null;
-  const embedded = Boolean(wallet && /privy/i.test(wallet.standardWallet.name));
+  const embedded = Boolean(wallet && isPrivyWallet(wallet.standardWallet.name));
+
+  const walletInfos = useMemo<ConnectedWalletInfo[]>(
+    () =>
+      wallets.map((w) => ({
+        address: w.address,
+        name: isPrivyWallet(w.standardWallet.name) ? "Privy wallet" : w.standardWallet.name,
+        embedded: isPrivyWallet(w.standardWallet.name),
+      })),
+    [wallets],
+  );
+
+  const signAndSendWith = useCallback(
+    async (from: string, transaction: Uint8Array) => {
+      const w = wallets.find((x) => x.address === from);
+      if (!w) throw new Error("That wallet is not connected.");
+      const { signature } = await privySignAndSend({
+        transaction,
+        wallet: w,
+        chain: "solana:mainnet",
+        options: { uiOptions: { description: "Transfer to your truetrack wallet.", buttonText: "Send" } },
+      });
+      return getBase58Decoder().decode(signature);
+    },
+    [wallets, privySignAndSend],
+  );
 
   const signTransaction = useCallback(
     async (transaction: Uint8Array) => {
@@ -152,8 +208,26 @@ function PrivyBridge({ children }: { children: ReactNode }) {
       connect: () => connectOrCreateWallet(),
       disconnect,
       signTransaction,
+      wallets: walletInfos,
+      // Connect an extra wallet (e.g. Phantom to fund the Privy wallet) without signing in again.
+      connectExternal: () => connectWallet({ walletChainType: "solana-only" }),
+      signAndSendWith,
+      fundWithPrivy,
     }),
-    [ready, walletsReady, wallet, embedded, user, connectOrCreateWallet, disconnect, signTransaction],
+    [
+      ready,
+      walletsReady,
+      wallet,
+      embedded,
+      user,
+      connectOrCreateWallet,
+      connectWallet,
+      disconnect,
+      signTransaction,
+      walletInfos,
+      signAndSendWith,
+      fundWithPrivy,
+    ],
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

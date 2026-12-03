@@ -1,0 +1,24 @@
+/**
+ * Cloudflare Workers deployment of truetrack via @opennextjs/cloudflare.
+ * See docs/deploy-cloudflare.md. Secrets are NOT in this file: set them with
+ * `npx wrangler secret put NAME` (production) or in .dev.vars (local preview).
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "truetrack",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-25",
+  // nodejs_compat: Node APIs used by Next.js and yahoo-finance2.
+  // global_fetch_strictly_public: fetch() only reaches public hosts (no SSRF into Cloudflare internals).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "truetrack" }],
+  // Next.js incremental cache ("use cache" entries, prerendered pages) in R2.
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "truetrack-next-cache" }],
+  // Time-based revalidation (cacheLife) runs through this Durable Object queue.
+  "durable_objects": { "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+  // Public, non-secret settings. NEXT_PUBLIC_* values are baked in at build time from .env / the shell, not read here.
+  "vars": { "NEXTJS_ENV": "production" },
+  "observability": { "enabled": true }
+}
