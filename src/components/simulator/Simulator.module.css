@@ -1,0 +1,67 @@
+/*
+ * The run bar sits right after the settings. position: sticky pins it to the
+ * bottom of the screen while you're above that spot (building the portfolio),
+ * and lets it rest in place once you scroll to it: one control, always in reach.
+ */
+.bar {
+  position: sticky;
+  bottom: calc(var(--tabbar-space) + 10px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 16px;
+  padding: 8px 8px 8px 18px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.12);
+}
+@media (min-width: 760px) {
+  .bar {
+    bottom: 16px;
+  }
+}
+
+.summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.summary strong,
+.summary span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.summary span {
+  color: var(--ink2);
+}
+
+/* Tripled class (0,3,0) beats `.plain-ui button:not(.btn)` (0,2,1), which styles bare buttons as pills. */
+.settingsLink.settingsLink.settingsLink,
+.settingsLink.settingsLink.settingsLink:hover {
+  /* Looks like a text link, but keeps a 44px tap target. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.go {
+  flex: none;
+  border-radius: 999px;
+  white-space: nowrap;
+}

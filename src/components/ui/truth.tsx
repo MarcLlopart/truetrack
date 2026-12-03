@@ -1,0 +1,89 @@
+import { DASH, signedPct, utcTime } from "./fmt";
+
+/**
+ * "True or not" tiers for the gap between a token and its real stock:
+ * under 0.5% tracking, 0.5–2% watch, over 2% off. Tokens priced on a different
+ * basis from one share (the data layer's `basisDiffers`, via compareToReal)
+ * never get a gap number: they show "price basis differs".
+ */
+export type GapTier = "good" | "watch" | "off";
+
+export function gapTier(gapPct: number | null | undefined): GapTier | null {
+  if (gapPct == null || !Number.isFinite(gapPct)) return null;
+  const a = Math.abs(gapPct);
+  if (a < 0.5) return "good";
+  if (a < 2) return "watch";
+  return "off";
+}
+
+const TIER_WORD: Record<GapTier, string> = { good: "Tracking", watch: "Watch", off: "Off" };
+
+export function GapBadge({
+  gapPct,
+  basisDiffers = false,
+  missing = "Real price: —",
+}: {
+  gapPct: number | null | undefined;
+  basisDiffers?: boolean;
+  missing?: string;
+}) {
+  if (basisDiffers) {
+    return (
+      <span className="badge" title="This token is priced on a different basis from one share (for example after a split), so no gap is shown.">
+        ⚠ Price basis differs
+      </span>
+    );
+  }
+  const tier = gapTier(gapPct);
+  if (!tier) return <span className="badge">{missing}</span>;
+  return (
+    <span className={`badge ${tier}`}>
+      {tier === "good" ? "✓" : "!"} {TIER_WORD[tier]} · {signedPct(gapPct)}
+    </span>
+  );
+}
+
+/** 24h-style change with arrow, sign and colour. `chip` adds a tinted background. */
+export function Change({ pct, chip = false }: { pct: number | null | undefined; chip?: boolean }) {
+  if (pct == null || !Number.isFinite(pct)) return <span className="chg flat">{DASH}</span>;
+  const dir = pct >= 0 ? "up" : "down";
+  return (
+    <span className={`chg ${dir}${chip ? " chip" : ""}`}>
+      {pct >= 0 ? "▲" : "▼"} {Math.abs(pct).toFixed(2)}%
+    </span>
+  );
+}
+
+export const COINGECKO_URL = "https://www.coingecko.com";
+
+/** The source line that sits under every block of market data. */
+/** Real-price providers, in the order the data layer tries them. */
+export const REAL_SOURCES_DEFAULT = "Alpaca (IEX), Yahoo Finance";
+
+/**
+ * `real`: true credits both real-price providers; a string names the ones
+ * actually used (e.g. "Alpaca (IEX)").
+ */
+export function SourceLine({ at, real = false, extra }: { at?: string; real?: boolean | string; extra?: string }) {
+  return (
+    <div className="src">
+      <span className="live" aria-hidden />
+      {at ? <span>As of {utcTime(at)} ·</span> : null}
+      <span>
+        Data provided by{" "}
+        <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer">
+          CoinGecko
+        </a>
+      </span>
+      {real ? <span>· Real prices: {typeof real === "string" ? real : REAL_SOURCES_DEFAULT}</span> : null}
+      {extra ? <span>· {extra}</span> : null}
+    </div>
+  );
+}
+
+export const SESSION_LABEL: Record<string, string> = {
+  pre: "pre-market",
+  regular: "market hours",
+  post: "after hours",
+  closed: "market closed",
+};

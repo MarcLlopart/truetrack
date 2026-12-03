@@ -1,0 +1,230 @@
+/**
+ * Monte Carlo simulation of a portfolio of tokenised assets with monthly additions.
+ *
+ * Method (after the Stock-Portfolio-Analysis engine): the portfolio's daily
+ * return is the weighted sum of its assets' real daily returns, so the
+ * historical correlations are kept. Its log returns are fitted to a lognormal
+ * model and aggregated exactly to monthly steps. Contributions arrive at each
+ * month-end. Every portfolio uses the same seed (common random numbers), so
+ * differences between compared portfolios come from the portfolios, not from
+ * luck. Memory is O(paths + months). No fees, taxes or slippage.
+ * Pure functions, safe in the browser.
+ */
+
+export interface PriceSeries {
+  id: string;
+  /** Daily closes; `t` is UTC midnight in ms. */
+  points: { t: number; price: number }[];
+}
+
+export interface Estimates {
+  ids: string[];
+  /** Window used: first and last common day (ms), and number of daily returns. */
+  start: number;
+  end: number;
+  observations: number;
+  /** Mean daily log return per asset. */
+  meanDaily: number[];
+  /** Daily log-return covariance matrix. */
+  covDaily: number[][];
+  /** Annualised (x365, the tokens trade every day) mean log return and volatility. */
+  annualReturn: number[];
+  annualVol: number[];
+  correlation: number[][];
+  /** Daily log returns per asset over the common window, aligned by day. */
+  returns: number[][];
+}
+
+const DAYS_PER_YEAR = 365;
+const DAYS_PER_MONTH = DAYS_PER_YEAR / 12;
+const MIN_OBSERVATIONS = 60;
+
+/** Estimate return parameters from the days all series share. */
+export function estimate(series: PriceSeries[]): Estimates {
+  if (series.length === 0) throw new Error("No assets selected.");
+  const maps = series.map((s) => new Map(s.points.map((p) => [p.t, p.price])));
+  const common = [...maps[0].keys()].filter((t) => maps.every((m) => m.has(t))).sort((a, b) => a - b);
+  // Only consecutive days count as one-day returns.
+  const returns: number[][] = series.map(() => []);
+  for (let k = 1; k < common.length; k++) {
+    if (common[k] - common[k - 1] !== 86_400_000) continue;
+    maps.forEach((m, i) => returns[i].push(Math.log(m.get(common[k])! / m.get(common[k - 1])!)));
+  }
+  const n = returns[0].length;
+  if (n < MIN_OBSERVATIONS) {
+    throw new Error(
+      `Only ${n} common daily returns; at least ${MIN_OBSERVATIONS} are needed. Pick assets with a longer shared history.`,
+    );
+  }
+  const mean = returns.map((r) => r.reduce((a, b) => a + b, 0) / n);
+  const cov = returns.map((ri, i) =>
+    returns.map((rj, j) => {
+      let s = 0;
+      for (let k = 0; k < n; k++) s += (ri[k] - mean[i]) * (rj[k] - mean[j]);
+      return s / (n - 1);
+    }),
+  );
+  const vol = cov.map((row, i) => Math.sqrt(row[i]));
+  const correlation = cov.map((row, i) => row.map((c, j) => (vol[i] && vol[j] ? c / (vol[i] * vol[j]) : i === j ? 1 : 0)));
+  return {
+    ids: series.map((s) => s.id),
+    start: common[0],
+    end: common[common.length - 1],
+    observations: n,
+    meanDaily: mean,
+    covDaily: cov,
+    annualReturn: mean.map((m) => m * DAYS_PER_YEAR),
+    annualVol: vol.map((v) => v * Math.sqrt(DAYS_PER_YEAR)),
+    correlation,
+    returns,
+  };
+}
+
+/** Small seeded PRNG (mulberry32) so a run can be reproduced. */
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Standard normal draws (Box–Muller), using both values of each pair. */
+function normals(rand: () => number) {
+  let spare: number | null = null;
+  return () => {
+    if (spare !== null) {
+      const z = spare;
+      spare = null;
+      return z;
+    }
+    let u = 0;
+    while (u === 0) u = rand();
+    const r = Math.sqrt(-2 * Math.log(u));
+    const angle = 2 * Math.PI * rand();
+    spare = r * Math.sin(angle);
+    return r * Math.cos(angle);
+  };
+}
+
+export type DriftMode = "historical" | "zero";
+
+export interface PlanInput {
+  estimates: Estimates;
+  /** Weights in the same order as estimates.ids; normalised internally. */
+  weights: number[];
+  initial: number;
+  /** Added at each month-end. */
+  monthly: number;
+  months: number;
+  paths: number;
+  drift: DriftMode;
+  seed?: number;
+}
+
+export const PERCENTILES = [5, 25, 50, 75, 95] as const;
+export type Percentile = (typeof PERCENTILES)[number];
+
+export interface PlanResult {
+  /** Month offsets 0..months. */
+  months: number[];
+  /** bands[p][k] = percentile PERCENTILES[p] of portfolio value at months[k]. */
+  bands: number[][];
+  /** Money put in by months[k]: initial + monthly × k. */
+  invested: number[];
+  final: {
+    percentiles: Record<Percentile, number>;
+    mean: number;
+    invested: number;
+    /** Share of paths that end above the money put in. */
+    probabilityAboveInvested: number;
+  };
+  /** The fitted portfolio model: annualised mean log return and volatility. */
+  annualReturn: number;
+  annualVol: number;
+  paths: number;
+  seed: number;
+}
+
+export const DEFAULT_SEED = 20261202;
+
+function percentile(sorted: Float64Array, p: number): number {
+  const idx = (p / 100) * (sorted.length - 1);
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+}
+
+export function simulatePlan(input: PlanInput): PlanResult {
+  const { estimates, initial, monthly, months, paths, drift } = input;
+  const seed = input.seed ?? DEFAULT_SEED;
+  if (!(initial >= 0) || !(monthly >= 0) || initial + monthly <= 0) {
+    throw new Error("Add a starting amount or a monthly addition.");
+  }
+  const total = input.weights.reduce((a, b) => a + b, 0);
+  if (!(total > 0)) throw new Error("Weights must add up to more than zero.");
+  const weights = input.weights.map((w) => w / total);
+
+  // Portfolio daily return = weighted asset returns (rebalanced to target weights).
+  const n = estimates.observations;
+  const logs = new Float64Array(n);
+  for (let k = 0; k < n; k++) {
+    let r = 0;
+    for (let i = 0; i < weights.length; i++) r += weights[i] * Math.expm1(estimates.returns[i][k]);
+    if (!(r > -1)) throw new Error("A daily portfolio return of -100% or worse cannot be modelled.");
+    logs[k] = Math.log1p(r);
+  }
+  let mean = 0;
+  for (const l of logs) mean += l;
+  mean /= n;
+  let ss = 0;
+  for (const l of logs) ss += (l - mean) ** 2;
+  const sd = Math.sqrt(ss / (n - 1));
+
+  // Independent normal daily log returns sum exactly to a normal monthly step.
+  const sigma = sd * Math.sqrt(DAYS_PER_MONTH);
+  // "zero": -σ²/2 so the expected value of each month's growth factor is 1.
+  const mu = drift === "historical" ? mean * DAYS_PER_MONTH : -(sigma * sigma) / 2;
+
+  const z = normals(rng(seed));
+  const values = new Float64Array(paths).fill(initial);
+  const sorted = new Float64Array(paths);
+  const monthIdx = [0];
+  const bands = PERCENTILES.map(() => [initial]);
+  const invested = [initial];
+  for (let m = 1; m <= months; m++) {
+    for (let p = 0; p < paths; p++) values[p] = values[p] * Math.exp(mu + sigma * z()) + monthly;
+    sorted.set(values);
+    sorted.sort();
+    PERCENTILES.forEach((pc, j) => bands[j].push(percentile(sorted, pc)));
+    monthIdx.push(m);
+    invested.push(initial + monthly * m);
+  }
+  if (!sorted.every(Number.isFinite)) throw new Error("The model overflowed: shorten the horizon or change the assets.");
+
+  const put = invested[invested.length - 1];
+  let above = 0;
+  let sum = 0;
+  for (const v of values) {
+    if (v > put) above++;
+    sum += v;
+  }
+  return {
+    months: monthIdx,
+    bands,
+    invested,
+    final: {
+      percentiles: Object.fromEntries(PERCENTILES.map((pc, j) => [pc, bands[j][months]])) as Record<Percentile, number>,
+      mean: sum / paths,
+      invested: put,
+      probabilityAboveInvested: above / paths,
+    },
+    annualReturn: mean * DAYS_PER_YEAR,
+    annualVol: sd * Math.sqrt(DAYS_PER_YEAR),
+    paths,
+    seed,
+  };
+}

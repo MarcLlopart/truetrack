@@ -1,0 +1,50 @@
+/* Colours come from the global chart tokens in globals.css (light and dark). */
+.chart {
+  /* Median: a darker (light mode) / lighter (dark mode) step of the band's blue, so it reads on the inner band. */
+  --median: #1c5cab;
+  position: relative;
+  max-width: 760px;
+}
+@media (prefers-color-scheme: dark) {
+  .chart {
+    --median: #9ec5f4;
+  }
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font: 12px var(--font);
+}
+
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: 12px var(--font);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font: 12px var(--font);
+  color: var(--muted);
+  margin: 4px 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}

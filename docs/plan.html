@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>truetrack · plan and status</title>
+<style>
+  :root {
+    --bg: #fafaf9; --fg: #1c1917; --muted: #57534e; --line: #e7e5e4; --card: #ffffff;
+    --done: #15803d; --done-bg: #dcfce7; --wip: #a16207; --wip-bg: #fef9c3;
+    --todo: #b91c1c; --todo-bg: #fee2e2; --q: #1d4ed8; --q-bg: #dbeafe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0a09; --fg: #f5f5f4; --muted: #a8a29e; --line: #292524; --card: #1c1917;
+      --done: #4ade80; --done-bg: #14532d55; --wip: #facc15; --wip-bg: #713f1255;
+      --todo: #f87171; --todo-bg: #7f1d1d55; --q: #93c5fd; --q-bg: #1e3a8a55;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 15px; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .sub { color: var(--muted); margin: 0 0 12px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--line); padding: 1px 5px; border-radius: 4px; }
+  a { color: var(--q); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .tile .n { font-size: 26px; font-weight: 650; }
+  .tile .l { color: var(--muted); font-size: 13px; }
+  .bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0 4px; }
+  .bar > span { display: block; height: 100%; background: var(--done); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { width: 24%; font-weight: 600; }
+  td:nth-child(2) { width: 120px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .done { color: var(--done); background: var(--done-bg); }
+  .wip { color: var(--wip); background: var(--wip-bg); }
+  .todo { color: var(--todo); background: var(--todo-bg); }
+  .q { color: var(--q); background: var(--q-bg); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card .who { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  ul, ol { padding-left: 20px; margin: 6px 0; }
+  li { margin: 4px 0; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>truetrack: plan and status</h1>
+  <p class="sub">What is really moving markets, seen through tokenised stocks and ETFs on Solana. Coingecko × Superteam Earn Solana hackathon, Analytics track.</p>
+  <p class="meta">Snapshot: 3 December 2026 (morning). All agent panes idle since 19:50 yesterday. Built from the repository and the five agent panes. Nothing is committed to git yet.</p>
+  <div class="legend">
+    <span class="pill done">Done</span><span class="pill wip">Partly done / untested</span><span class="pill todo">Not started</span><span class="pill q">Needs Marc</span>
+  </div>
+
+  <h2>At a glance</h2>
+  <div class="tiles">
+    <div class="tile"><div class="n">653</div><div class="l">tokenised stocks and ETFs on Solana, live from Coingecko</div></div>
+    <div class="tile"><div class="n">2.8 s</div><div class="l">cold load of <code>/api/assets</code> (was 2–5 min); 16 ms warm</div></div>
+    <div class="tile"><div class="n">5 / 5</div><div class="l">product features built</div></div>
+    <div class="tile"><div class="n">6 / 6</div><div class="l">keys set and verified</div></div>
+    <div class="tile"><div class="n">29 days</div><div class="l">until the Analyst key stops working (31 Dec)</div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>Overall progress to a submittable demo</h3>
+    <div class="bar"><span style="width:86%"></span></div>
+    <p class="meta">About 86%: every feature is built and the API routes are hardened. Left: Alpaca display permission, one real swap, Blink check after deploy, README, deployment and the first commit.</p>
+  </div>
+
+  <h2>Hackathon rules</h2>
+  <table>
+    <tr><th>Rule</th><th>Status</th><th>Where it stands</th></tr>
+    <tr><td>Coingecko data is the core</td><td><span class="pill done">Met</span></td>
+      <td>Asset list, prices, RWA grouping, issuers, hourly history, liquidity tickers, Solana trades and the simulator history all come from Coingecko.</td></tr>
+    <tr><td>Credit Coingecko where its data shows</td><td><span class="pill done">Met in UI</span></td>
+      <td>Pages carry a source line with the time. Worth one audit pass before submitting.</td></tr>
+    <tr><td>Solana used for real</td><td><span class="pill wip">Built, untested</span></td>
+      <td>Wallet sign-in through Privy, onchain holdings (Token and Token-2022), Jupiter swaps signed in the user's wallet. Holdings verified live. Privy login and a real swap can't be tested until the keys are in.</td></tr>
+    <tr><td>Real data only</td><td><span class="pill done">Met</span></td>
+      <td>Missing prices show as missing; tokens priced on a different basis (e.g. NFLXon at 10 shares) show "price basis differs" rather than a fake gap. The Monte Carlo is labelled a simulation.</td></tr>
+    <tr><td>Key kept on the server, never committed</td><td><span class="pill done">Met</span></td>
+      <td>Coingecko and RPC keys are server-only; the browser's RPC goes through a read-only proxy (<code>/api/rpc</code>). <code>.env.local</code> is git-ignored.</td></tr>
+  </table>
+
+  <h2>What's built</h2>
+  <table>
+    <tr><th>Area</th><th>Status</th><th>Details</th></tr>
+    <tr><td>Data layer</td><td><span class="pill done">Done</span></td>
+      <td>Coingecko RWA endpoints for issuer, mint and grouping of the same stock across issuers, with <code>/coins/markets</code> for prices. Token index as a dated snapshot (<code>npm run data:rwa-index</code>) refreshed slowly in the background. Price-basis detection (18 of 653 flagged).</td></tr>
+    <tr><td>Today (home)</td><td><span class="pill done">Done</span></td>
+      <td>"What moved today": movers tabs, how many tokens track their real stock, furthest from real. Clear design (direction A).</td></tr>
+    <tr><td>Markets</td><td><span class="pill done">Done</span></td>
+      <td>Full table with gap badges; basis-differs tokens sort after real gaps.</td></tr>
+    <tr><td>Asset page</td><td><span class="pill done">Done</span></td>
+      <td>Token vs real price, gap and closed-market drift charts (<code>/api/drift</code>), liquidity (<code>/api/liquidity</code>), recent Solana trades (<code>/api/trades</code>), issuers, where to buy with stated restrictions.</td></tr>
+    <tr><td>Wallet</td><td><span class="pill wip">Needs Privy ID</span></td>
+      <td>Sign-in moved to Privy (themed to match). Holdings valued at Coingecko prices; "look up any address" works without a wallet. Login itself can't be seen until <code>NEXT_PUBLIC_PRIVY_APP_ID</code> is set.</td></tr>
+    <tr><td>Simulator</td><td><span class="pill done">Done</span></td>
+      <td>Monte Carlo on real Coingecko history, monthly contributions, saved portfolios, a direct path to "Simulate", then a swap plan through Jupiter that the user signs swap by swap.</td></tr>
+    <tr><td>Real-price layer</td><td><span class="pill wip">Built, terms open</span></td>
+      <td>Alpaca (IEX) first, then Yahoo; nothing when neither has a current price. Each price carries source, session and time. Open issue: Alpaca's terms appear to forbid public display of free-plan data without written consent; ask Alpaca before launch.</td></tr>
+    <tr><td>Daily story</td><td><span class="pill done">Done</span></td>
+      <td><code>/story</code> and <code>/story/YYYY-MM-DD</code> with a share image, share buttons, Coingecko credit and data time. Every line is a template filled with real numbers; "why" is only a data fact. Past days aren't archived, so old dates say "No story kept". The closed-market section is untested while the market is closed.</td></tr>
+    <tr><td>README and submission</td><td><span class="pill todo">Not started</span></td>
+      <td>"How Coingecko is used", "How Solana is used" and Screenshots are still placeholders. No deployment, no public repo, no commit.</td></tr>
+  </table>
+
+  <h2>Agent panes</h2>
+  <div class="cards">
+    <div class="card"><h3>Data layer <span class="pill done">Idle</span></h3>
+      <p>Cold-path fix and price-basis detection done. Waiting on Alpaca keys for the price chain.</p>
+      <div class="who">agent_1796204743404_a36c0ac9</div></div>
+    <div class="card"><h3>Wallet, buy links, swaps <span class="pill done">Idle</span></h3>
+      <p>Moved wallet sign-in to Privy; fixed Privy settings rebuilding on every render. Waiting on the Privy app ID.</p>
+      <div class="who">agent_1796206598035_5a700ce1</div></div>
+    <div class="card"><h3>UI <span class="pill done">Idle</span></h3>
+      <p>Implemented the Clear design, simulator picker with logos, Privy theme, and the basis-differs state.</p>
+      <div class="who">agent_1796206608529_c81fe144</div></div>
+    <div class="card"><h3>Simulator UX <span class="pill wip">Needs a look</span></h3>
+      <p>Direct path to Simulate, monthly contributions. Fixed a site-wide bug: sticky bars never stuck (<code>overflow-x: hidden</code> → <code>clip</code>). Asks for a quick check of the asset page on a phone.</p>
+      <div class="who">agent_1796217917778_c84335d6</div></div>
+  </div>
+
+  <h2>Needs you</h2>
+  <div class="cards">
+    <div class="card"><h3><span class="pill q">1</span> Privy app ID <span class="pill done">Set</span></h3>
+      <p>Create an app at privy.io and set <code>NEXT_PUBLIC_PRIVY_APP_ID</code> in <code>.env.local</code>. Without it there's no wallet login, so no Solana demo.</p></div>
+    <div class="card"><h3><span class="pill q">2</span> Solana RPC URL <span class="pill done">Set</span></h3>
+      <p>Free Helius or Triton URL in <code>SOLANA_RPC_URL</code>. The public RPC is rate-limited and could fail mid-demo.</p></div>
+    <div class="card"><h3><span class="pill q">3</span> Alpaca keys <span class="pill done">Set</span></h3>
+      <p>Free account, key ID and secret in <code>.env.local</code>, for a real-price source that isn't Yahoo. About an hour of agent work after that.</p></div>
+    <div class="card"><h3><span class="pill q">4</span> Jupiter key (optional) <span class="pill done">Set</span></h3>
+      <p><code>JUPITER_API_KEY</code>: without it, quoting a 10-asset plan takes about 20 s.</p></div>
+    <div class="card"><h3><span class="pill q">5</span> One real swap</h3>
+      <p>After 1 and 2: swap $1–2 from <code>/simulate</code> with your own wallet. It's the only untested money path.</p></div>
+    <div class="card"><h3><span class="pill q">6</span> Commit, deploy, deadline</h3>
+      <p>Approve a first commit, a hosting account (Vercel is the obvious one) and confirm the submission date, which isn't in the repo.</p></div>
+  </div>
+
+  <h2>Started at 15:15 (no keys needed)</h2>
+  <p class="meta">A–D sent to the panes below; F follows A in the data pane; E comes after.</p>
+  <table>
+    <tr><th>Task</th><th>Who</th><th>What</th></tr>
+    <tr><td>A. Daily story <span class="pill done">Done</span></td><td>Data pane</td>
+      <td>The last missing feature. A daily note built only from real numbers: biggest movers, closed-market drift, biggest gaps, with "why" stated as data facts (e.g. "moved while the US market was closed"), never invented news. Route plus a shareable OG image.</td></tr>
+    <tr><td>B. Solana Blink for the story or an asset <span class="pill done">Built</span></td><td>Wallet pane</td>
+      <td>A Solana Action (Blink) that shares an asset or the daily story with a buy action. A second, visible Solana use that judges can try from X.</td></tr>
+    <tr><td>C. QA and polish pass <span class="pill done">Done</span></td><td>UI pane</td>
+      <td>Every page on phone and desktop, light and dark: empty, loading and error states, the sticky action bar on phones, Coingecko credit on every data view, accessibility basics.</td></tr>
+    <tr><td>D. Security review <span class="pill done">Done</span></td><td>Simulator UX pane</td>
+      <td>Review <code>/api/rpc</code>, <code>/api/swap/*</code> and other proxies for abuse (open relay, request size, rate limits, input validation), and confirm no key reaches the browser bundle.</td></tr>
+    <tr><td>E. README and submission kit</td><td>Any pane, after A–D</td>
+      <td>Fill "How Coingecko is used" (endpoint list) and "How Solana is used", add screenshots, a demo script and deploy notes (env var list, Vercel settings).</td></tr>
+    <tr><td>F. Code tidy <span class="pill done">Done</span></td><td>Data pane, after A</td>
+      <td>Merge <code>coingecko-extra.ts</code> into <code>coingecko.ts</code> so there's one rate-limited client for the shared key.</td></tr>
+  </table>
+
+  <h2>Known issues</h2>
+  <ul>
+    <li>On this Mac, Node's <code>fetch</code> needs IPv4-first settings to reach external hosts; the npm scripts already set them.</li>
+    <li>Several dev servers share one Coingecko key. Too many at once can still hit the rate limit.</li>
+    <li>Ondo's KO, IBM, SGOV and COST tokens sit 2–3% above the real price; 58 of 67 liquid tokens are within 0.5%. That's a real finding, not a bug.</li>
+    <li>Tokenised stocks are restricted in many countries (often not for US persons). The buy and swap flows show issuers' stated restrictions; a region notice or terms page is still worth adding.</li>
+  </ul>
+
+  <footer>Market data from <a href="https://www.coingecko.com">CoinGecko</a>. Real stock prices from Yahoo Finance.</footer>
+</main>
+</body>
+</html>
