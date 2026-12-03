@@ -135,6 +135,8 @@ export interface PlanResult {
   bands: number[][];
   /** Money put in by months[k]: initial + monthly × k. */
   invested: number[];
+  /** Share of paths above the money put in, at each months[k]. */
+  aboveInvested: number[];
   final: {
     percentiles: Record<Percentile, number>;
     mean: number;
@@ -195,13 +197,24 @@ export function simulatePlan(input: PlanInput): PlanResult {
   const monthIdx = [0];
   const bands = PERCENTILES.map(() => [initial]);
   const invested = [initial];
+  const aboveInvested = [0];
   for (let m = 1; m <= months; m++) {
     for (let p = 0; p < paths; p++) values[p] = values[p] * Math.exp(mu + sigma * z()) + monthly;
     sorted.set(values);
     sorted.sort();
     PERCENTILES.forEach((pc, j) => bands[j].push(percentile(sorted, pc)));
     monthIdx.push(m);
-    invested.push(initial + monthly * m);
+    const put = initial + monthly * m;
+    invested.push(put);
+    // Paths above `put`: everything after the last sorted value ≤ put (binary search).
+    let lo = 0;
+    let hi = paths;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid] <= put) lo = mid + 1;
+      else hi = mid;
+    }
+    aboveInvested.push((paths - lo) / paths);
   }
   if (!sorted.every(Number.isFinite)) throw new Error("The model overflowed: shorten the horizon or change the assets.");
 
@@ -216,6 +229,7 @@ export function simulatePlan(input: PlanInput): PlanResult {
     months: monthIdx,
     bands,
     invested,
+    aboveInvested,
     final: {
       percentiles: Object.fromEntries(PERCENTILES.map((pc, j) => [pc, bands[j][months]])) as Record<Percentile, number>,
       mean: sum / paths,
@@ -226,5 +240,30 @@ export function simulatePlan(input: PlanInput): PlanResult {
     annualVol: sd * Math.sqrt(DAYS_PER_YEAR),
     paths,
     seed,
+  };
+}
+
+/**
+ * The same run seen at an earlier horizon: everything up to `months`. Paths are
+ * simulated month by month, so the first m months of a long run are exactly a
+ * run of m months (same seed); only the mean is not kept per month.
+ */
+export function atHorizon(result: PlanResult, months: number): PlanResult {
+  const last = result.months[result.months.length - 1];
+  if (months >= last) return result;
+  const n = months + 1;
+  const bands = result.bands.map((b) => b.slice(0, n));
+  return {
+    ...result,
+    months: result.months.slice(0, n),
+    bands,
+    invested: result.invested.slice(0, n),
+    aboveInvested: result.aboveInvested.slice(0, n),
+    final: {
+      percentiles: Object.fromEntries(PERCENTILES.map((pc, j) => [pc, bands[j][months]])) as Record<Percentile, number>,
+      mean: NaN,
+      invested: result.invested[months],
+      probabilityAboveInvested: result.aboveInvested[months],
+    },
   };
 }

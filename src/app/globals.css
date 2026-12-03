@@ -1382,3 +1382,14 @@ main:focus {
     min-height: 44px;
   }
 }
+/* A plain-ui <section> inside a card (e.g. QuickBuy in the asset page's buy card) stays flat. */
+.card .plain-ui section {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.card .plain-ui :is(h2, h3, h4):first-child {
+  margin-top: 0;
+}

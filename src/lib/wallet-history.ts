@@ -93,6 +93,8 @@ export type AssetPnl = {
   investedUsd: number | null;
   firstBuyAt: string | null;
   firstAcquiredAt: string | null;
+  /** CoinGecko logo URL. */
+  image: string | null;
   counts: Record<EventKind, number>;
   /** Amount held before the oldest transaction read, with no known cost. */
   openingQuantity: number;
@@ -132,7 +134,15 @@ export type WalletHistory = {
     assetsWithUnknownCost: number;
   };
   /** End-of-day portfolio value (listed assets only), oldest first. Null on days without a price for a held asset. */
-  daily: { date: string; valueUsd: number | null }[];
+  daily: {
+    date: string;
+    valueUsd: number | null;
+    /**
+     * Average-cost basis of the listed assets held at the end of the day. Null
+     * when any asset held that day has an unknown cost (or no history covers it).
+     */
+    costBasisUsd: number | null;
+  }[];
   events: HistoryEvent[];
   sources: { onchain: string; prices: string };
   attribution: string;
@@ -398,6 +408,10 @@ export async function getWalletHistory(owner: string): Promise<WalletHistory> {
     if (o < 0) pos.get(m)!.notes.add("The transactions read add up to more than the current balance; check the wallet's other accounts");
   }
 
+  // Each asset's cost basis over time (after every event), for the daily cost series.
+  const costLine = new Map<string, { t: number; cost: number; known: boolean }[]>(
+    [...mints].map((m) => [m, [{ t: -Infinity, cost: 0, known: pos.get(m)!.costKnown }]]),
+  );
   const events: HistoryEvent[] = [];
   for (const d of relevant) {
     const stable = [...d.tokens].filter(([m]) => STABLES.has(m)).reduce((s, [, v]) => s + v, 0);
@@ -445,6 +459,7 @@ export async function getWalletHistory(owner: string): Promise<WalletHistory> {
           p.invested += value;
         }
         p.qty += qty;
+        costLine.get(mint)!.push({ t: d.time, cost: p.cost, known: p.costKnown });
       } else {
         const avg = p.qty > DUST ? p.cost / p.qty : 0;
         const removedCost = avg * Math.min(qty, p.qty);
@@ -464,6 +479,7 @@ export async function getWalletHistory(owner: string): Promise<WalletHistory> {
         if (kind === "transfer_out") p.invested -= removedCost;
         p.cost -= removedCost;
         p.qty = Math.max(0, p.qty - qty);
+        costLine.get(mint)!.push({ t: d.time, cost: Math.max(p.cost, 0), known: p.costKnown });
       }
       events.push({
         signature: d.sig, time: new Date(d.time).toISOString(), kind, coinId: meta.coinId, symbol: meta.symbol.toUpperCase(),
@@ -487,6 +503,7 @@ export async function getWalletHistory(owner: string): Promise<WalletHistory> {
     if (price == null) p.notes.add("No current CoinGecko price for this token");
     out.push({
       coinId: meta.coinId, mint: m, symbol: meta.symbol.toUpperCase(), name: meta.name, issuer: meta.issuer, rwaId: meta.rwa.id,
+      image: priceByMint.get(m)?.image ?? null,
       quantity: round9(qty), priceUsd: price, valueUsd: value,
       costBasisUsd: costBasis, averageCostUsd: known && qty > DUST ? costBasis! / qty : null,
       realisedPnlUsd: known ? p.realised : null, unrealisedPnlUsd: unrealised, totalPnlUsd: total,
@@ -541,7 +558,7 @@ export async function getWalletHistory(owner: string): Promise<WalletHistory> {
       investedUsd: anyKnown ? tInv : null,
       assetsWithUnknownCost: out.length - knownAssets.length,
     },
-    daily: dailySeries(relevant, current, mints, priceMaps, listed, since, priceByMint),
+    daily: dailySeries(relevant, current, mints, priceMaps, listed, since, priceByMint, costLine),
     events: events.reverse().slice(0, 200),
     sources: {
       onchain: fetched.source === "helius_getTransactionsForAddress" ? "Solana via Helius RPC" : `Solana RPC (${usingCustomRpc() ? "custom" : "public"})`,
@@ -566,7 +583,20 @@ function dailySeries(
   listed: Set<string>,
   since: number,
   now: Map<string, { price: number | null }>,
+  costLine: Map<string, { t: number; cost: number; known: boolean }[]>,
 ): WalletHistory["daily"] {
+  /** Cost basis of everything held at time `at`: null if any held asset's cost is unknown then. */
+  const costAt = (at: number, held: Map<string, number>): number | null => {
+    let total = 0;
+    for (const [m, line] of costLine) {
+      if ((held.get(m) ?? 0) <= DUST) continue;
+      let point = line[0];
+      for (const x of line) if (x.t < at) point = x;
+      if (!point.known) return null;
+      total += point.cost;
+    }
+    return total;
+  };
   const today = Math.floor(Date.now() / DAY) * DAY;
   const start = Math.max(Math.floor(since / DAY) * DAY, today - 364 * DAY);
   const bal = new Map(current);
@@ -588,7 +618,7 @@ function dailySeries(
       if (p == null) ok = false;
       else value += q * p;
     }
-    out.push({ date: dayKey(day), valueUsd: ok ? value : null });
+    out.push({ date: dayKey(day), valueUsd: ok ? value : null, costBasisUsd: costAt(end, bal) });
   }
   return out.reverse();
 }

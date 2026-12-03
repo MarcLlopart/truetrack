@@ -23,8 +23,13 @@ export interface Settings {
 
 export const MAX_PLANS = 4;
 export const HORIZON_YEARS = [1, 2, 3, 5, 10] as const;
-export const PATH_COUNTS = [2_000, 10_000, 50_000] as const;
-export const DEFAULT_SETTINGS: Settings = { years: 5, historyDays: 365, drift: "zero", paths: 10_000 };
+export const PATH_COUNTS = [10_000, 50_000, 100_000] as const;
+/** Every run covers this many years; the horizon buttons show any part of it. */
+export const SIMULATED_YEARS = 10;
+/** Real returns by default; "no growth" is the alternative. */
+export const DEFAULT_SETTINGS: Settings = { years: 5, historyDays: 365, drift: "historical", paths: 100_000 };
+/** Bump when defaults change in a way saved settings should not override. */
+const SETTINGS_VERSION = 2;
 
 let created = 0;
 
@@ -52,6 +57,7 @@ interface Stored {
   plans: { id: string; slot: number; name: string; initial: number; monthly: number; holdings: { id: string; weight: number }[] }[];
   active: number;
   settings: Settings;
+  settingsVersion?: number;
 }
 
 const num = (v: unknown, lo: number, hi: number, fallback: number) =>
@@ -84,14 +90,15 @@ export function loadPlans(assets: TokenizedAsset[]): { plans: Plan[]; active: nu
     if (slots.every((s, i) => Number.isInteger(s) && s >= 0 && s < MAX_PLANS && slots.indexOf(s) === i)) {
       plans.forEach((p, i) => (p.slot = slots[i]));
     }
-    const s = stored.settings ?? DEFAULT_SETTINGS;
+    // Settings saved under older defaults reset to the current ones (plans are kept).
+    const s = stored.settingsVersion === SETTINGS_VERSION && stored.settings ? stored.settings : DEFAULT_SETTINGS;
     return {
       plans,
       active: num(stored.active, 0, plans.length - 1, 0),
       settings: {
         years: HORIZON_YEARS.includes(s.years as never) ? s.years : DEFAULT_SETTINGS.years,
         historyDays: s.historyDays === 180 ? 180 : 365,
-        drift: s.drift === "historical" ? "historical" : "zero",
+        drift: s.drift === "zero" ? "zero" : "historical",
         paths: PATH_COUNTS.includes(s.paths as never) ? s.paths : DEFAULT_SETTINGS.paths,
       },
     };
@@ -112,6 +119,7 @@ export function savePlans(plans: Plan[], active: number, settings: Settings): vo
     })),
     active,
     settings,
+    settingsVersion: SETTINGS_VERSION,
   };
   try {
     window.localStorage.setItem(KEY, JSON.stringify(stored));
