@@ -1,17 +1,17 @@
 export const usd = (v: number | null | undefined, digits = 2) =>
   v == null || !Number.isFinite(v)
-    ? "–"
+    ? "$—"
     : v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 export const usdCompact = (v: number | null | undefined) =>
   v == null || !Number.isFinite(v)
-    ? "–"
+    ? "$—"
     : v.toLocaleString("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
 
 export const num = (v: number, max = 6) => v.toLocaleString("en-US", { maximumFractionDigits: max });
 
 export const pct = (v: number | null | undefined, digits = 1) =>
-  v == null || !Number.isFinite(v) ? "–" : `${(v * 100).toFixed(digits)}%`;
+  v == null || !Number.isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
 
 export const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 

@@ -48,3 +48,68 @@
   margin-right: 6px;
   vertical-align: middle;
 }
+
+/* ---------- projection (savings-app style) ---------- */
+.projection {
+  --median: #1c5cab;
+  margin: 8px 0 0;
+  max-width: 760px;
+}
+@media (prefers-color-scheme: dark) {
+  .projection {
+    --median: #9ec5f4;
+  }
+}
+.head {
+  margin-bottom: 6px;
+}
+.when {
+  font-size: 13px;
+  color: var(--muted);
+}
+.big {
+  font-size: clamp(32px, 7vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.sub {
+  font-size: 14px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.range {
+  font-size: 13px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 6px 0 4px;
+}
+/* Tripled class beats `.plain-ui button:not(.btn)`, which styles bare buttons as pills. */
+.chips.chips.chips button {
+  min-width: 48px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--ink2);
+  font-weight: 600;
+  font-size: 13px;
+}
+.chips.chips.chips button[aria-pressed="true"] {
+  background: var(--surface2);
+  color: var(--ink);
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -1393,3 +1393,33 @@ main:focus {
 .card .plain-ui :is(h2, h3, h4):first-child {
   margin-top: 0;
 }
+/* Links inside running text are underlined so they don't rely on colour alone (axe link-in-text-block). */
+.plain-ui p a:not(.btn),
+.plain-ui li a:not(.btn),
+.footer a,
+.src a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* Wallet holdings: list rows inside the card, aligned with its padding. */
+.holdings {
+  margin-top: 6px;
+}
+.holdings .list-row {
+  padding-left: 0;
+  padding-right: 0;
+  align-items: flex-start;
+}
+.holdings .list-row .t1 {
+  display: block;
+  color: var(--ink);
+}
+.holdings .list-row .end {
+  min-width: 92px;
+}
+.plain-ui .holdings details > summary {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  justify-content: flex-start;
+}

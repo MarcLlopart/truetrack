@@ -7,6 +7,7 @@ import { solscanTxUrl } from "@/lib/addresses";
 import type { EventKind, HistoryEvent, WalletHistory } from "@/lib/wallet-history";
 
 import { TokenLogo } from "../ui/TokenLogo";
+import { utcTime } from "../ui/fmt";
 import { COINGECKO_URL } from "../ui/truth";
 import { getJson, num, usd } from "../format";
 import { ValueChart, type ValuePoint } from "./ValueChart";
@@ -29,7 +30,7 @@ const VALUATION: Record<HistoryEvent["valuation"], string> = {
 };
 
 function Money({ v, signed = false }: { v: number | null | undefined; signed?: boolean }) {
-  if (v == null || !Number.isFinite(v)) return <span className="muted">–</span>;
+  if (v == null || !Number.isFinite(v)) return <span className="muted">$—</span>;
   if (!signed) return <span className="num">{usd(v)}</span>;
   const color = v > 0 ? "var(--up)" : v < 0 ? "var(--down)" : "var(--ink)";
   return (
@@ -40,8 +41,13 @@ function Money({ v, signed = false }: { v: number | null | undefined; signed?: b
   );
 }
 
+/** Cost data missing (held before the oldest transaction read): say so, never show 0. */
+function Unknown() {
+  return <span className="small muted">cost unknown</span>;
+}
+
 function Pct({ v }: { v: number | null | undefined }) {
-  if (v == null || !Number.isFinite(v)) return <span className="muted">–</span>;
+  if (v == null || !Number.isFinite(v)) return <span className="muted">—</span>;
   const color = v > 0 ? "var(--up)" : v < 0 ? "var(--down)" : "var(--ink)";
   return (
     <span className="num" style={{ color }}>
@@ -51,7 +57,9 @@ function Pct({ v }: { v: number | null | undefined }) {
   );
 }
 
-const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "–");
+/** "3 Dec 2026" (UTC), like the rest of the app. */
+const day = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—";
 
 /**
  * The wallet's history in listed tokenised assets, rebuilt from onchain
@@ -110,6 +118,9 @@ function HistoryBody({ h }: { h: WalletHistory }) {
   const assets = h.assets;
   const daily = h.daily;
   const t = h.totals;
+  const unknown = t.assetsWithUnknownCost > 0;
+  // Held but with no current CoinGecko price: left out of "Value now" (today's chart point is empty too).
+  const unpriced = assets.filter((a) => a.quantity > 0 && a.valueUsd == null).map((a) => a.symbol.toUpperCase());
 
   if (assets.length === 0 && h.events.length === 0) {
     return (
@@ -132,30 +143,34 @@ function HistoryBody({ h }: { h: WalletHistory }) {
           <div className="v">
             <Money v={t.valueUsd} />
           </div>
-          <div className="h">CoinGecko prices</div>
+          <div className="h">
+            CoinGecko prices
+            {unpriced.length
+              ? ` · excl. ${unpriced.length <= 3 ? unpriced.join(", ") : `${unpriced.length} assets`}: no current price`
+              : ""}
+          </div>
         </div>
         <div className="stat">
           <div className="l">Invested</div>
-          <div className="v">
-            <Money v={t.investedUsd} />
-          </div>
+          <div className="v">{t.investedUsd == null && unknown ? <Unknown /> : <Money v={t.investedUsd} />}</div>
           <div className="h">Cost basis <Money v={t.costBasisUsd} /></div>
         </div>
         <div className="stat">
-          <div className="l">Total PnL</div>
-          <div className="v">
-            <Money v={t.totalPnlUsd} signed />
+          <div className="l">
+            Total PnL{t.assetsWithUnknownCost ? ` (excl. ${t.assetsWithUnknownCost} with unknown cost)` : ""}
           </div>
+          <div className="v">{t.totalPnlUsd == null && unknown ? <Unknown /> : <Money v={t.totalPnlUsd} signed />}</div>
           <div className="h">
             Realised <Money v={t.realisedPnlUsd} signed /> · unrealised <Money v={t.unrealisedPnlUsd} signed />
           </div>
         </div>
         <div className="stat">
           <div className="l">ROI</div>
-          <div className="v">
-            <Pct v={t.roiPct} />
+          <div className="v">{t.roiPct == null && unknown ? <Unknown /> : <Pct v={t.roiPct} />}</div>
+          <div className="h">
+            Total PnL / invested
+            {t.assetsWithUnknownCost ? ` · excl. ${t.assetsWithUnknownCost} with unknown cost` : ""}
           </div>
-          <div className="h">Total PnL / invested</div>
         </div>
       </div>
       {t.assetsWithUnknownCost > 0 ? (
@@ -211,22 +226,14 @@ function HistoryBody({ h }: { h: WalletHistory }) {
                       {a.notes.length ? <div className="small muted">{a.notes.join(" ")}</div> : null}
                     </td>
                     <td className="num">{num(a.quantity)}</td>
-                    <td>
-                      <Money v={a.averageCostUsd} />
-                    </td>
+                    <td>{a.costComplete ? <Money v={a.averageCostUsd} /> : <Unknown />}</td>
                     <td>
                       <Money v={a.valueUsd} />
                     </td>
-                    <td>
-                      <Money v={a.unrealisedPnlUsd} signed />
-                    </td>
-                    <td>
-                      <Money v={a.realisedPnlUsd} signed />
-                    </td>
-                    <td>
-                      <Pct v={a.roiPct} />
-                    </td>
-                    <td className="num">{day(a.firstBuyAt ?? a.firstAcquiredAt)}</td>
+                    <td>{a.costComplete ? <Money v={a.unrealisedPnlUsd} signed /> : <Unknown />}</td>
+                    <td>{a.costComplete ? <Money v={a.realisedPnlUsd} signed /> : <Unknown />}</td>
+                    <td>{a.costComplete ? <Pct v={a.roiPct} /> : <Unknown />}</td>
+                    <td className="num" style={{ whiteSpace: "nowrap" }}>{day(a.firstBuyAt ?? a.firstAcquiredAt)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -254,7 +261,7 @@ function HistoryBody({ h }: { h: WalletHistory }) {
               <tbody>
                 {recent.map((e) => (
                   <tr key={`${e.signature}-${e.coinId}-${e.kind}`}>
-                    <td className="num">
+                    <td className="num" style={{ whiteSpace: "nowrap" }}>
                       <a href={solscanTxUrl(e.signature)} target="_blank" rel="noopener noreferrer">
                         {day(e.time)}
                       </a>
@@ -295,7 +302,7 @@ function HistoryBody({ h }: { h: WalletHistory }) {
           <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer">
             data provided by CoinGecko
           </a>
-          . Updated {new Date(h.fetchedAt).toLocaleTimeString()}. Not tax or investment advice.
+          . Updated {utcTime(h.fetchedAt)}. Not tax or investment advice.
         </p>
       </div>
     </div>

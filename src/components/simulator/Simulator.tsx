@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { HistoryResponse } from "@/lib/api-types";
-import { DEFAULT_SEED, estimate, PERCENTILES, simulatePlan, type Estimates, type PlanResult } from "@/lib/montecarlo";
+import { atHorizon, DEFAULT_SEED, estimate, PERCENTILES, simulatePlan, type Estimates, type PlanResult } from "@/lib/montecarlo";
 import type { AssetsResponse, TokenizedAsset } from "@/lib/types";
 
 import { getJson, isoDate, pct, usd } from "../format";
@@ -11,7 +11,7 @@ import { ConnectWallet } from "../wallet/ConnectWallet";
 import { useWallet } from "../wallet/wallet-context";
 import { AssetPicker, slotColor, type Pick } from "./AssetPicker";
 import { CompareChart } from "./CompareChart";
-import { FanChart, monthLabel } from "./FanChart";
+import { monthLabel, ProjectionChart } from "./FanChart";
 import {
   DEFAULT_SETTINGS,
   HORIZON_YEARS,
@@ -20,6 +20,7 @@ import {
   newPlan,
   PATH_COUNTS,
   savePlans,
+  SIMULATED_YEARS,
   type Plan,
   type Settings,
 } from "./plans";
@@ -45,10 +46,10 @@ interface Run {
   source: string;
 }
 
-/** What a run depends on; when it changes, shown results are out of date. */
+/** What a run depends on; when it changes, shown results are out of date. The horizon isn't: it only changes the view. */
 function signatureOf(plans: Plan[], settings: Settings): string {
   return JSON.stringify([
-    settings,
+    [settings.historyDays, settings.drift, settings.paths],
     plans.map((p) => [p.id, p.name, p.initial, p.monthly, p.picks.map((k) => [k.asset.id, k.weight])]),
   ]);
 }
@@ -68,7 +69,8 @@ export function Simulator() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
-  const settingsRef = useRef<HTMLElement>(null);
+  const settingsRef = useRef<HTMLDetailsElement>(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   // A fresh run takes you straight to its results.
@@ -152,7 +154,8 @@ export function Simulator() {
             weights: chosen.map((k) => k.weight),
             initial: p.initial,
             monthly: p.monthly,
-            months: settings.years * 12,
+            // Always the full span; the horizon buttons show any part of it without a re-run.
+            months: SIMULATED_YEARS * 12,
             paths: settings.paths,
             drift: settings.drift,
             // Same seed for every portfolio: common random numbers make the comparison fair.
@@ -254,18 +257,25 @@ export function Simulator() {
         <AssetPicker assets={assets} assetsAt={assetsAt} error={assetsError} onRetry={retryAssets} picks={plan.picks} onChange={(picks) => update({ picks })} />
       </section>
 
-      <section className="card card-pad" ref={settingsRef}>
-        <div className="eyebrow accent">Step 2</div>
-        <h2>Simulation settings</h2>
-        <div className="form-grid">
+      <details
+        className="card card-pad"
+        ref={settingsRef}
+        open={advancedOpen}
+        onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+      >
+        <summary>
+          <strong>Advanced</strong>{" "}
+          <span className="small ink2">
+            {settings.drift === "zero" ? "no growth" : "real returns"} · last {settings.historyDays} days ·{" "}
+            {settings.paths.toLocaleString()} paths
+          </span>
+        </summary>
+        <div className="form-grid" style={{ marginTop: 12 }}>
           <label className="field">
-            <span>Horizon</span>
-            <select value={settings.years} onChange={(e) => set({ years: Number(e.target.value) })}>
-              {HORIZON_YEARS.map((y) => (
-                <option key={y} value={y}>
-                  {y} {y === 1 ? "year" : "years"}
-                </option>
-              ))}
+            <span>Expected return</span>
+            <select value={settings.drift} onChange={(e) => set({ drift: e.target.value === "zero" ? "zero" : "historical" })}>
+              <option value="historical">Real: the historical average return</option>
+              <option value="zero">No growth: volatility only</option>
             </select>
           </label>
           <label className="field">
@@ -279,13 +289,6 @@ export function Simulator() {
             </select>
           </label>
           <label className="field">
-            <span>Expected return</span>
-            <select value={settings.drift} onChange={(e) => set({ drift: e.target.value === "historical" ? "historical" : "zero" })}>
-              <option value="zero">zero (volatility only)</option>
-              <option value="historical">historical average</option>
-            </select>
-          </label>
-          <label className="field">
             <span>Paths per portfolio</span>
             <select value={settings.paths} onChange={(e) => set({ paths: Number(e.target.value) })}>
               {PATH_COUNTS.map((n) => (
@@ -296,7 +299,7 @@ export function Simulator() {
             </select>
           </label>
         </div>
-      </section>
+      </details>
 
       <RunBar
         plans={plans}
@@ -307,7 +310,10 @@ export function Simulator() {
         state={!run ? "none" : run.signature === signature ? "fresh" : "stale"}
         onRun={runSimulation}
         onShowResults={() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-        onShowSettings={() => settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        onShowSettings={() => {
+          setAdvancedOpen(true);
+          settingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
       />
       {error ? <p role="alert">{error}</p> : null}
 
@@ -318,6 +324,8 @@ export function Simulator() {
             stale={run.signature !== signature}
             detailId={detailId ?? run.items[0].planId}
             onDetail={setDetailId}
+            years={settings.years}
+            onYears={(years) => set({ years })}
           />
         ) : null}
       </div>
@@ -363,7 +371,6 @@ function RunBar({
   onShowResults: () => void;
   onShowSettings: () => void;
 }) {
-  const years = `${settings.years} ${settings.years === 1 ? "year" : "years"}`;
   const assets = plan.picks.filter((k) => k.weight > 0).length;
   const title =
     runnable.length > 1
@@ -394,7 +401,7 @@ function RunBar({
       <div className={styles.summary}>
         <strong>{title}</strong>
         <span>
-          {detail} · {years} ·{" "}
+          {detail} · {settings.drift === "zero" ? "no growth" : "real returns"} ·{" "}
           <button type="button" className={styles.settingsLink} onClick={onShowSettings}>
             Settings
           </button>
@@ -413,20 +420,24 @@ function RunBar({
 }
 
 function Results({
-  run,
+  run: fullRun,
   stale,
   detailId,
   onDetail,
+  years,
+  onYears,
 }: {
   run: Run;
   stale: boolean;
   detailId: string;
   onDetail: (id: string) => void;
+  years: number;
+  onYears: (years: number) => void;
 }) {
+  // Every run covers SIMULATED_YEARS; show it cut at the chosen horizon.
+  const run = { ...fullRun, items: fullRun.items.map((i) => ({ ...i, result: atHorizon(i.result, years * 12) })) };
   const item = run.items.find((i) => i.planId === detailId) ?? run.items[0];
   const { result, estimates: est, picks } = item;
-  const f = result.final.percentiles;
-  const years = run.settings.years;
   const compare = run.items.length > 1;
   const weightSum = picks.reduce((s, q) => s + q.weight, 0);
 
@@ -494,37 +505,16 @@ function Results({
         </>
       ) : null}
 
-      <div className="stat-grid">
-        <div className="stat">
-          <div className="l">Bad case · 5th percentile</div>
-          <div className="v">{usd(f[5], 0)}</div>
-        </div>
-        <div className="stat">
-          <div className="l">Median</div>
-          <div className="v">{usd(f[50], 0)}</div>
-        </div>
-        <div className="stat">
-          <div className="l">Good case · 95th percentile</div>
-          <div className="v">{usd(f[95], 0)}</div>
-        </div>
-        <div className="stat">
-          <div className="l">Ends above the {usd(result.final.invested, 0)} put in</div>
-          <div className="v">{pct(result.final.probabilityAboveInvested, 0)}</div>
-          <div className="h">of {result.paths.toLocaleString()} paths</div>
-        </div>
-      </div>
-      <p className="small">
-        <strong>This is a simulation, not a forecast or investment advice.</strong> It shows a range of outcomes if
-        future returns behaved like the past {est.observations} days did. Real outcomes can fall outside every band.
-        {years >= 3 && est.observations < 365
-          ? ` These tokens have under a year of shared price history, which says little about the next ${years} years.`
+      <ProjectionChart result={result} years={years} onYears={onYears} horizons={HORIZON_YEARS} />
+      <p className="small ink2">
+        <strong>A simulation, not a forecast or investment advice.</strong>{" "}
+        {run.settings.drift === "zero"
+          ? "No growth assumed: only the real volatility of the past"
+          : "Real returns and volatility of the past"}{" "}
+        {est.observations} days, projected forward. Real outcomes can fall outside every band.
+        {years >= 3 && est.observations < 350
+          ? ` The shared price history is under a year (from ${isoDate(est.start)}), which says little about ${years} years.`
           : ""}
-      </p>
-      <FanChart result={result} />
-      <p>
-        Median {usd(f[50], 0)} · middle half {usd(f[25], 0)} to {usd(f[75], 0)} · 90% of paths between {usd(f[5], 0)}{" "}
-        and {usd(f[95], 0)} · {pct(result.final.probabilityAboveInvested, 0)} of paths end above the{" "}
-        {usd(result.final.invested, 0)} put in.
       </p>
 
       <details>
@@ -555,6 +545,8 @@ function Results({
         </table>
       </details>
 
+      <details>
+      <summary>How this was calculated</summary>
       <h3>Parameters estimated from real prices</h3>
       <p className="small ink2">
         Portfolio as a whole: {pct(result.annualReturn)} annualised log return (historical), {pct(result.annualVol)}{" "}
@@ -639,6 +631,7 @@ function Results({
           real stock price.
         </li>
       </ul>
+      </details>
     </section>
   );
 }

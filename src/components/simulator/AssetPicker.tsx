@@ -39,8 +39,7 @@ interface Stock {
 }
 
 const PRESETS: { id: string; label: string; tickers: string[] }[] = [
-  { id: "index", label: "US index core", tickers: ["SPY", "QQQ"] },
-  { id: "mag7", label: "Magnificent 7", tickers: ["AAPL", "MSFT", "GOOGL", "AMZN", "META", "NVDA", "TSLA"] },
+  // Broad-market and Big Tech starting points come from the rule-based templates above the picker.
   { id: "ai", label: "AI & chips", tickers: ["NVDA", "AMD", "AVGO", "MU", "PLTR"] },
   { id: "crypto", label: "Crypto stocks", tickers: ["COIN", "MSTR", "CRCL", "HOOD"] },
 ];
@@ -190,7 +189,7 @@ export function AssetPicker({
       {/* ---- quick start ---- */}
       {presets.length ? (
         <div className="picker-presets">
-          <div className="eyebrow">Quick start</div>
+          <div className="eyebrow">Themes · equal weights</div>
           <div className="preset-row">
             {presets.map((p) => (
               <button key={p.id} type="button" className="btn preset" onClick={() => applyPreset(p.stocks)}>

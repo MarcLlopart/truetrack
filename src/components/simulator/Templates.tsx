@@ -7,6 +7,7 @@ import type { TemplatesResult } from "@/lib/templates";
 import type { TokenizedAsset } from "@/lib/types";
 
 import { getJson } from "../format";
+import { utcDateTime } from "../ui/fmt";
 import { MAX_ASSETS, type Pick } from "./AssetPicker";
 
 type TemplatesResponse = TemplatesResult & { attribution: string };
@@ -28,7 +29,7 @@ const TAGLINES: Record<string, string> = {
   "risk-parity": "Funds weighted by 1 ÷ volatility",
 };
 
-const when = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+const when = (iso: string) => utcDateTime(iso);
 
 /**
  * "Start from a template": rule-based starting portfolios (from /api/templates)

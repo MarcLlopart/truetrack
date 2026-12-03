@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { looksLikeSolanaAddress, solscanAccountUrl } from "@/lib/addresses";
 import type { WalletHoldingsResponse } from "@/lib/api-types";
 
+import Link from "next/link";
+
+import { displayName, shortIssuer, utcTime } from "../ui/fmt";
 import { TokenLogo } from "../ui/TokenLogo";
 import { Change } from "../ui/truth";
 import { getJson, num, shortAddress, usd } from "../format";
@@ -107,46 +110,31 @@ export function Holdings() {
             {data.holdings.length === 0 ? (
               <p>No tokenised stocks or ETFs from our Coingecko list in this wallet.</p>
             ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Asset</th>
-                    <th>Issuer</th>
-                    <th>Amount</th>
-                    <th>Price</th>
-                    <th>24h</th>
-                    <th>Value</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.holdings.map((h) => (
-                    <tr key={h.asset.mint}>
-                      <td>
-                        <a href={`/asset/${h.asset.id}`} style={{ color: "inherit", display: "inline-flex", alignItems: "center", gap: 8 }}>
-                          <TokenLogo src={h.asset.image} label={h.asset.ticker ?? h.asset.symbol} size={24} />
-                          <b>{h.asset.name}</b> <span className="muted">{h.asset.symbol}</span>
-                        </a>
-                      </td>
-                      <td>{h.asset.issuer ?? "–"}</td>
-                      <td>{num(h.amount)}</td>
-                      <td>{usd(h.asset.price)}</td>
-                      <td>
-                        <Change pct={h.asset.change24h} />
-                      </td>
-                      <td>{usd(h.valueUsd)}</td>
-                      <td>
-                        <WhereToBuy asset={h.asset} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="holdings" role="list" aria-label="Holdings">
+                {data.holdings.map((h) => (
+                  <div className="list-row" role="listitem" key={h.asset.mint}>
+                    <TokenLogo src={h.asset.image} label={h.asset.ticker ?? h.asset.symbol} />
+                    <div className="mid">
+                      <Link className="t1" href={`/asset/${h.asset.id}`}>
+                        {displayName(h.asset.name)}
+                      </Link>
+                      <div className="t2">
+                        {num(h.amount)} {h.asset.symbol} · {shortIssuer(h.asset.issuer)} · {usd(h.asset.price)}
+                      </div>
+                      <WhereToBuy asset={h.asset} limit={4} />
+                    </div>
+                    <div className="end">
+                      <div style={{ fontWeight: 600 }}>{usd(h.valueUsd)}</div>
+                      <Change pct={h.asset.change24h} />
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
             <p className="small">
               Balances read from Solana mainnet (SPL Token and Token-2022 accounts) via{" "}
               {data.rpc === "custom" ? "our RPC provider" : "the public Solana RPC"} at{" "}
-              {new Date(data.fetchedAt).toLocaleTimeString()}. Prices:{" "}
+              {utcTime(data.fetchedAt)}. Prices:{" "}
               <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer">
                 Data provided by CoinGecko
               </a>

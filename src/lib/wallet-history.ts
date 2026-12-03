@@ -3,7 +3,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 
 import { USDC_MINT } from "./addresses";
-import { getDailyPrices, getSolanaRwaTokens, getSolanaTokenizedAssets } from "./coingecko";
+import { getCoinMarket, getDailyPrices, getSolanaRwaTokens, getSolanaTokenizedAssets } from "./coingecko";
 import { getWalletTokenBalances, rpcUrl, usingCustomRpc } from "./solana";
 
 /**
@@ -348,7 +348,9 @@ export async function getWalletHistory(owner: string): Promise<WalletHistory> {
       });
     }
   }
-  const priceByMint = new Map(assets.map((a) => [a.mint, a]));
+  const priceByMint = new Map<string, { price: number | null; image: string | null }>(
+    assets.map((a) => [a.mint, { price: a.price, image: a.image }]),
+  );
   const listed = new Set(byMint.keys());
 
   const fetched = await fetchTransactions(owner, listed);
@@ -358,6 +360,16 @@ export async function getWalletHistory(owner: string): Promise<WalletHistory> {
 
   const current = new Map(balances.filter((b) => listed.has(b.mint)).map((b) => [b.mint, b.uiAmount]));
   const mints = new Set<string>([...current.keys(), ...relevant.flatMap((d) => [...d.tokens.keys()].filter((m) => listed.has(m)))]);
+
+  // Held tokens the shared asset list has no price for (e.g. a CoinGecko batch failed): ask CoinGecko directly.
+  await Promise.all(
+    [...current.entries()]
+      .filter(([m, q]) => q > DUST && priceByMint.get(m)?.price == null)
+      .map(async ([m]) => {
+        const market = await getCoinMarket(byMint.get(m)!.coinId).catch(() => null);
+        if (market?.price != null) priceByMint.set(m, { price: market.price, image: market.image });
+      }),
+  );
 
   // Daily CoinGecko prices for every asset involved, and SOL for SOL-paid trades.
   const since = relevant[0]?.time ?? Date.now();

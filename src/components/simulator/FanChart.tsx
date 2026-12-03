@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { PlanResult } from "@/lib/montecarlo";
 
@@ -34,109 +34,162 @@ export function nearestMonth(e: React.PointerEvent<SVGRectElement>, maxMonth: nu
   return Math.min(maxMonth, Math.max(0, m));
 }
 
-/** Percentile fan of one portfolio's simulated value: 5–95 and 25–75 bands, median, money put in. */
-export function FanChart({ result }: { result: PlanResult }) {
+/** Smooth SVG path through points (Catmull–Rom as cubic Béziers); passes through every point. */
+export function smoothPath(pts: [number, number][], move = true): string {
+  if (pts.length < 2) return "";
+  let d = `${move ? "M" : "L"}${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[Math.max(0, i - 1)];
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const [x3, y3] = pts[Math.min(pts.length - 1, i + 2)];
+    d += `C${x1 + (x2 - x0) / 6},${y1 + (y2 - y0) / 6} ${x2 - (x3 - x1) / 6},${y2 - (y3 - y1) / 6} ${x2},${y2}`;
+  }
+  return d;
+}
+
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${usd(Math.abs(v), 0)}`;
+
+/**
+ * One portfolio's projection, in the style of a savings app: a big median value
+ * that follows the pointer, soft 5–95 and 25–75 bands, the money put in as a
+ * dashed line, and horizon buttons underneath.
+ */
+export function ProjectionChart({
+  result,
+  years,
+  onYears,
+  horizons,
+}: {
+  result: PlanResult;
+  years: number;
+  onYears: (years: number) => void;
+  horizons: readonly number[];
+}) {
   const [hover, setHover] = useState<number | null>(null);
-  const { months, bands, invested } = result;
+  // Draw at the real width, so the chart keeps its height and text size on phones.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(760);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setW(Math.max(280, Math.round(entry.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { months, bands, invested, aboveInvested } = result;
   const [p5, p25, p50, p75, p95] = bands;
   const maxMonth = months[months.length - 1];
+  const k = hover ?? maxMonth;
+
+  const H2 = W < 500 ? 220 : 260;
+  const PAD = { top: 16, right: 12, bottom: 26, left: 12 };
   const lo = Math.min(...p5, ...invested);
   const hi = Math.max(...p95, ...invested);
-  const pad = (hi - lo) * 0.05 || 1;
-  const y0 = Math.max(0, lo - pad);
-  const y1 = hi + pad;
-
-  const x = (m: number) => M.left + (m / maxMonth) * (W - M.left - M.right);
-  const y = (v: number) => M.top + (1 - (v - y0) / (y1 - y0)) * (H - M.top - M.bottom);
-  const area = (upper: number[], lower: number[]) =>
-    `M${months.map((m, k) => `${x(m)},${y(upper[k])}`).join("L")}L${months
-      .map((m, k) => `${x(m)},${y(lower[k])}`)
-      .reverse()
-      .join("L")}Z`;
-  const line = (vals: number[]) => `M${months.map((m, k) => `${x(m)},${y(vals[k])}`).join("L")}`;
-
-  const yTicks = Array.from({ length: 5 }, (_, i) => y0 + ((y1 - y0) * i) / 4);
-  const last = months.length - 1;
+  const y0 = Math.max(0, lo - (hi - lo) * 0.04);
+  const y1 = hi + (hi - lo) * 0.06 || 1;
+  const x = (m: number) => PAD.left + (m / maxMonth) * (W - PAD.left - PAD.right);
+  const y = (v: number) => PAD.top + (1 - (v - y0) / (y1 - y0)) * (H2 - PAD.top - PAD.bottom);
+  const pts = (vals: number[]) => months.map((m, i) => [x(m), y(vals[i])] as [number, number]);
+  const band = (upper: number[], lower: number[]) =>
+    `${smoothPath(pts(upper))}${smoothPath(pts(lower).reverse(), false)}Z`;
+  const gain = p50[k] - invested[k];
+  const gridValues = [0.25, 0.5, 0.75].map((f) => y0 + (y1 - y0) * f);
 
   return (
-    <figure className={styles.chart}>
-      <div className={styles.legend} aria-hidden>
-        <span>
-          <span className={styles.swatch} style={{ background: "var(--band-outer)" }} />
-          5th–95th percentile
-        </span>
-        <span>
-          <span className={styles.swatch} style={{ background: "var(--band-inner)" }} />
-          25th–75th percentile
-        </span>
-        <span>
-          <span className={styles.swatch} style={{ background: "var(--median)", height: 2 }} />
-          Median
-        </span>
-        <span>
-          <span className={styles.swatch} style={{ borderTop: "2px dashed var(--ink2)", height: 0 }} />
-          Money put in
-        </span>
+    <figure className={styles.projection}>
+      <div className={styles.head} aria-live="polite">
+        <div className={styles.when}>{hover == null ? `In ${years} ${years === 1 ? "year" : "years"}` : monthLabel(k, true)} · median</div>
+        <div className={styles.big}>{usd(p50[k], 0)}</div>
+        <div className={styles.sub}>
+          {signed(gain)} ({invested[k] > 0 ? `${gain >= 0 ? "+" : "−"}${Math.abs((gain / invested[k]) * 100).toFixed(1)}%` : "n/a"}) on{" "}
+          {usd(invested[k], 0)} put in · {Math.round(aboveInvested[k] * 100)}% of paths above it
+        </div>
+        <div className={styles.range}>
+          Likely {usd(p25[k], 0)} – {usd(p75[k], 0)} · 9 in 10 between {usd(p5[k], 0)} and {usd(p95[k], 0)}
+        </div>
       </div>
+      <div ref={boxRef}>
       <svg
         className={styles.svg}
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 0 ${W} ${H2}`}
         role="img"
-        aria-label={`Simulated value over ${maxMonth} months. At the end: median ${usd(p50[last], 0)}, 5th to 95th percentile ${usd(p5[last], 0)} to ${usd(p95[last], 0)}, money put in ${usd(invested[last], 0)}.`}
+        aria-label={`Projected value over ${maxMonth} months. At the end: median ${usd(p50[maxMonth], 0)}, likely range ${usd(p25[maxMonth], 0)} to ${usd(p75[maxMonth], 0)}, 90% between ${usd(p5[maxMonth], 0)} and ${usd(p95[maxMonth], 0)}, money put in ${usd(invested[maxMonth], 0)}.`}
       >
-        {yTicks.map((v) => (
+        <defs>
+          <linearGradient id="tt-outer" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: "var(--s1)", stopOpacity: 0.22 }} />
+            <stop offset="100%" style={{ stopColor: "var(--s1)", stopOpacity: 0.04 }} />
+          </linearGradient>
+          <linearGradient id="tt-inner" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: "var(--s1)", stopOpacity: 0.38 }} />
+            <stop offset="100%" style={{ stopColor: "var(--s1)", stopOpacity: 0.14 }} />
+          </linearGradient>
+        </defs>
+        {gridValues.map((v) => (
           <g key={v}>
-            <line x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} stroke="var(--grid)" />
-            <text x={M.left - 8} y={y(v)} dy="0.32em" textAnchor="end" fill="var(--muted)">
+            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--grid)" strokeDasharray="2 6" />
+            <text x={PAD.left} y={y(v) - 5} fill="var(--muted)">
               {usdCompact(v)}
             </text>
           </g>
         ))}
-        {monthTicks(maxMonth).map((m) => (
-          <text key={m} x={x(m)} y={H - 10} textAnchor="middle" fill="var(--muted)">
-            {monthLabel(m)}
-          </text>
-        ))}
-        <path d={area(p95, p5)} fill="var(--band-outer)" />
-        <path d={area(p75, p25)} fill="var(--band-inner)" />
-        <path d={line(invested)} fill="none" stroke="var(--ink2)" strokeWidth={1.5} strokeDasharray="4 4" />
-        <path d={line(p50)} fill="none" stroke="var(--median)" strokeWidth={2} strokeLinejoin="round" />
+        <path d={band(p95, p5)} fill="url(#tt-outer)" />
+        <path d={band(p75, p25)} fill="url(#tt-inner)" />
+        <path d={smoothPath(pts(invested))} fill="none" stroke="var(--ink2)" strokeWidth={1.5} strokeDasharray="5 5" opacity={0.7} />
+        <path d={smoothPath(pts(p50))} fill="none" stroke="var(--median)" strokeWidth={2.5} strokeLinecap="round" />
+        <text x={PAD.left} y={H2 - 6} fill="var(--muted)">
+          Today
+        </text>
+        <text x={W - PAD.right} y={H2 - 6} textAnchor="end" fill="var(--muted)">
+          {monthLabel(maxMonth, true)}
+        </text>
         {hover != null ? (
           <g>
-            <line x1={x(months[hover])} x2={x(months[hover])} y1={M.top} y2={H - M.bottom} stroke="var(--axis)" />
-            <circle cx={x(months[hover])} cy={y(p50[hover])} r={4} fill="var(--median)" stroke="var(--surface)" strokeWidth={2} />
+            <line x1={x(k)} x2={x(k)} y1={PAD.top} y2={H2 - PAD.bottom} stroke="var(--axis)" />
+            <circle cx={x(k)} cy={y(p50[k])} r={5} fill="var(--median)" stroke="var(--surface)" strokeWidth={2} />
           </g>
-        ) : null}
+        ) : (
+          <circle cx={x(maxMonth)} cy={y(p50[maxMonth])} r={5} fill="var(--median)" stroke="var(--surface)" strokeWidth={2} />
+        )}
         <rect
-          x={M.left}
-          y={M.top}
-          width={W - M.left - M.right}
-          height={H - M.top - M.bottom}
+          x={PAD.left}
+          y={0}
+          width={W - PAD.left - PAD.right}
+          height={H2}
           fill="transparent"
-          onPointerMove={(e) => setHover(nearestMonth(e, maxMonth))}
+          style={{ touchAction: "pan-y" }}
+          onPointerMove={(e) => {
+            const rect = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+            const px = ((e.clientX - rect.left) / rect.width) * W;
+            const m = Math.round(((px - PAD.left) / (W - PAD.left - PAD.right)) * maxMonth);
+            setHover(Math.min(maxMonth, Math.max(0, m)));
+          }}
           onPointerLeave={() => setHover(null)}
         />
       </svg>
-      {hover != null ? (
-        <div
-          className={styles.tooltip}
-          style={{
-            left: `${(x(months[hover]) / W) * 100}%`,
-            top: 24,
-            transform: x(months[hover]) > W / 2 ? "translateX(calc(-100% - 8px))" : "translateX(8px)",
-          }}
-        >
-          <div>
-            <strong>{monthLabel(months[hover], true)}</strong>
-          </div>
-          <div>95th: {usd(p95[hover], 0)}</div>
-          <div>75th: {usd(p75[hover], 0)}</div>
-          <div>Median: {usd(p50[hover], 0)}</div>
-          <div>25th: {usd(p25[hover], 0)}</div>
-          <div>5th: {usd(p5[hover], 0)}</div>
-          <div>Put in: {usd(invested[hover], 0)}</div>
-        </div>
-      ) : null}
+      </div>
+      <div className={styles.chips} role="group" aria-label="Horizon">
+        {horizons.map((h) => (
+          <button key={h} type="button" aria-pressed={h === years} onClick={() => onYears(h)}>
+            {h}Y
+          </button>
+        ))}
+      </div>
+      <figcaption className={styles.caption}>
+        <span>
+          <span className={styles.swatch} style={{ background: "var(--median)", height: 3 }} /> Median
+        </span>
+        <span>
+          <span className={styles.swatch} style={{ background: "var(--s1)", opacity: 0.45 }} /> Likely (25–75%)
+        </span>
+        <span>
+          <span className={styles.swatch} style={{ background: "var(--s1)", opacity: 0.18 }} /> 90% of paths
+        </span>
+        <span>
+          <span className={styles.swatch} style={{ borderTop: "2px dashed var(--ink2)", height: 0 }} /> Money put in
+        </span>
+      </figcaption>
     </figure>
   );
 }

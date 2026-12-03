@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { usd, usdCompact } from "../format";
 
@@ -11,9 +11,12 @@ export interface ValuePoint {
   costBasisUsd?: number | null;
 }
 
-const W = 760;
-const H = 260;
-const M = { top: 12, right: 16, bottom: 28, left: 64 };
+const H = 240;
+const M = { top: 12, right: 12, bottom: 28, left: 58 };
+
+/** "3 Dec" from "2026-12-03" (UTC). */
+const shortDate = (iso: string) =>
+  new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /**
  * Portfolio value over time (one line), plus the cost basis as a dashed line
@@ -22,6 +25,16 @@ const M = { top: 12, right: 16, bottom: 28, left: 64 };
  */
 export function ValueChart({ points }: { points: ValuePoint[] }) {
   const [hover, setHover] = useState<number | null>(null);
+  // Draw at the real width so 11px axis labels stay 11px on phones (a fixed viewBox would shrink them).
+  const box = useRef<HTMLElement>(null);
+  const [W, setW] = useState(760);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const hasCost = points.some((p) => p.costBasisUsd != null);
   const values = points.flatMap((p) => [p.valueUsd, hasCost ? (p.costBasisUsd ?? null) : null]).filter((v): v is number => v != null);
   if (points.length < 2 || values.length === 0) return null;
@@ -52,11 +65,11 @@ export function ValueChart({ points }: { points: ValuePoint[] }) {
   };
 
   const yTicks = Array.from({ length: 4 }, (_, i) => y0 + ((y1 - y0) * i) / 3);
-  const xTicks = [0, Math.floor((n - 1) / 2), n - 1];
+  const xTicks = W < 480 ? [0, n - 1] : [0, Math.floor((n - 1) / 2), n - 1];
   const p = hover != null ? points[hover] : null;
 
   return (
-    <figure style={{ position: "relative", margin: 0 }}>
+    <figure ref={box} style={{ position: "relative", margin: 0 }}>
       {hasCost ? (
         <div className="small ink2" style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 4 }} aria-hidden>
           <span>
@@ -71,7 +84,8 @@ export function ValueChart({ points }: { points: ValuePoint[] }) {
       ) : null}
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        style={{ display: "block", width: "100%", height: "auto", font: "12px var(--font)" }}
+        height={H}
+        style={{ display: "block", width: "100%", font: "11px var(--font)" }}
         role="img"
         aria-label={`Portfolio value from ${points[0].date} to ${points[n - 1].date}.`}
       >
@@ -85,7 +99,7 @@ export function ValueChart({ points }: { points: ValuePoint[] }) {
         ))}
         {xTicks.map((i) => (
           <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fill="var(--muted)">
-            {points[i].date}
+            {shortDate(points[i].date)}
           </text>
         ))}
         {hasCost ? (
@@ -132,7 +146,7 @@ export function ValueChart({ points }: { points: ValuePoint[] }) {
           }}
         >
           <div>
-            <b>{p.date}</b>
+            <b>{shortDate(p.date)} {p.date.slice(0, 4)}</b>
           </div>
           <div>Value: {p.valueUsd == null ? "no price" : usd(p.valueUsd)}</div>
           {hasCost ? <div>Cost basis: {p.costBasisUsd == null ? "unknown" : usd(p.costBasisUsd)}</div> : null}
