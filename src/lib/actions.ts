@@ -3,6 +3,8 @@ import "server-only";
 import type { ActionError } from "@solana/actions-spec";
 
 import { getCoinMarket, getSolanaRwaTokens, type CoinMarketSnapshot, type SolanaRwaToken } from "./coingecko";
+import { IEX_ATTRIBUTION, usesIex } from "@/components/ui/attribution";
+
 import { issuerInfo } from "./issuers";
 import { compareToReal, getReferencePrices, referenceForRwa, type RealComparison, type ReferencePrice } from "./reference";
 
@@ -105,8 +107,10 @@ export function gapLine(d: AssetBlinkData): string {
   if (d.privateCompany) return "Private company: no public share price to compare with.";
   if (!d.ticker) return "No public listing mapped for this token, so no real-price comparison.";
   if (!d.real) return `Real ${d.ticker} price unavailable right now.`;
-  const session = d.real.session === "regular" ? "" : ` (${d.real.session === "pre" ? "pre-market" : "after hours"})`;
-  const realText = `Real ${d.ticker}: ${fmtUsd(d.real.price)}${session}, Yahoo Finance.`;
+  const session = d.real.session === "regular" ? "" : ` ${d.real.session === "pre" ? "pre-market" : "after hours"}`;
+  // Name the provider actually used; IEX data must carry IEX's attribution.
+  const credit = usesIex(d.real.source) ? `${d.real.source}, ${IEX_ATTRIBUTION}` : d.real.source;
+  const realText = `Real ${d.ticker}: ${fmtUsd(d.real.price)}${session}. Source: ${credit}.`;
   if (d.comparison.status === "gap") {
     const g = d.comparison.gapPct;
     return `${realText} Token is ${Math.abs(g).toFixed(2)}% ${g >= 0 ? "above" : "below"} the real price.`;

@@ -7,6 +7,7 @@ import { shortName } from "../../_data/snapshot";
 import { factText, type Fact, type Story } from "../_data/story";
 import { ShareButtons } from "./ShareButtons";
 import styles from "./story.module.css";
+import { realPriceCredit } from "@/components/ui/attribution";
 
 const MARK: Record<Fact["tone"], string> = { up: "▲", down: "▼", neutral: "◆" };
 
@@ -52,7 +53,7 @@ export function StoryCard({ story }: { story: Story }) {
             Data provided by CoinGecko
           </a>
           <br />
-          Real prices: Alpaca (IEX), Yahoo Finance
+          {realPriceCredit()}
           <br />
           As of {utcTime(story.fetchedAt)}
         </div>

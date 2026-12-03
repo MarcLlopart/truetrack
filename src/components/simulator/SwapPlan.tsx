@@ -24,7 +24,7 @@ type LegState =
   | { kind: "failed"; message: string };
 
 interface Leg {
-  asset: TokenizedAsset;
+  asset: SwapAsset;
   usdc: number;
 }
 
@@ -32,15 +32,21 @@ interface Leg {
  * Turns target weights into USDC → token swaps via Jupiter. Each swap is quoted,
  * shown for review, and only sent after the user signs it in their wallet.
  */
+/** The token fields a swap plan needs. */
+export type SwapAsset = Pick<TokenizedAsset, "mint" | "name" | "symbol" | "image" | "ticker">;
+
 export function SwapPlan({
   address,
   items,
+  single = false,
 }: {
   address: string;
-  items: { asset: TokenizedAsset; weight: number }[];
+  items: { asset: SwapAsset; weight: number }[];
+  /** One token (asset page): copy reads "buy X" rather than "build this portfolio". */
+  single?: boolean;
 }) {
   const { signTransaction } = useWallet();
-  const [budget, setBudget] = useState(100);
+  const [budget, setBudget] = useState(single ? 25 : 100);
   const [legs, setLegs] = useState<Record<string, LegState>>({});
   const [usdcBalance, setUsdcBalance] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -121,14 +127,15 @@ export function SwapPlan({
 
   return (
     <section>
-      <h3>Build this portfolio onchain</h3>
+      <h3>{single ? `Buy ${items[0]?.asset.symbol ?? "this token"} with USDC` : "Build this portfolio onchain"}</h3>
       <p>
-        Swaps USDC into each token with the weights above, using Jupiter&apos;s routing. You review every swap and
-        sign it in your wallet; nothing is sent without your signature. Check the issuer restrictions under
-        &quot;Where to buy&quot; first: several issuers exclude U.S. persons and other jurisdictions.
+        {single ? "Swaps USDC for this token" : "Swaps USDC into each token with the weights above"}, using
+        Jupiter&apos;s routing. You review {single ? "the swap" : "every swap"} and sign it in your wallet; nothing is
+        sent without your signature. Check the issuer restrictions under &quot;Where to buy&quot; first: several
+        issuers exclude U.S. persons and other jurisdictions.
       </p>
       <label className="field" style={{ maxWidth: 240, marginTop: 10 }}>
-        <span>USDC to invest</span>
+        <span>{single ? "USDC to spend" : "USDC to invest"}</span>
         <input
           type="number"
           min={MIN_LEG_USDC}

@@ -59,7 +59,7 @@
 <main>
   <h1>truetrack: plan and status</h1>
   <p class="sub">What is really moving markets, seen through tokenised stocks and ETFs on Solana. Coingecko × Superteam Earn Solana hackathon, Analytics track.</p>
-  <p class="meta">Snapshot: 3 December 2026 (morning). All agent panes idle since 19:50 yesterday. Built from the repository and the five agent panes. Nothing is committed to git yet.</p>
+  <p class="meta">Snapshot: 3 December 2026. First commit 387c18a pushed to github.com/MarcLlopart/truetrack. In progress: one-click wallet connect, wallet PnL/ROI history, recommended portfolios, IEX credit. Built from the repository and the five agent panes. Nothing is committed to git yet.</p>
   <div class="legend">
     <span class="pill done">Done</span><span class="pill wip">Partly done / untested</span><span class="pill todo">Not started</span><span class="pill q">Needs Marc</span>
   </div>
@@ -108,8 +108,8 @@
       <td>Sign-in moved to Privy (themed to match). Holdings valued at Coingecko prices; "look up any address" works without a wallet. Login itself can't be seen until <code>NEXT_PUBLIC_PRIVY_APP_ID</code> is set.</td></tr>
     <tr><td>Simulator</td><td><span class="pill done">Done</span></td>
       <td>Monte Carlo on real Coingecko history, monthly contributions, saved portfolios, a direct path to "Simulate", then a swap plan through Jupiter that the user signs swap by swap.</td></tr>
-    <tr><td>Real-price layer</td><td><span class="pill wip">Built, terms open</span></td>
-      <td>Alpaca (IEX) first, then Yahoo; nothing when neither has a current price. Each price carries source, session and time. Open issue: Alpaca's terms appear to forbid public display of free-plan data without written consent; ask Alpaca before launch.</td></tr>
+    <tr><td>Real-price layer</td><td><span class="pill done">Done</span></td>
+      <td>Alpaca (IEX) first, then Yahoo; nothing when neither has a current price. Each price carries source, session and time. Alpaca stays: non-commercial project, with Alpaca's consent. The IEX credit "IEX Real-Time Price and Last Sale" is being added.</td></tr>
     <tr><td>Daily story</td><td><span class="pill done">Done</span></td>
       <td><code>/story</code> and <code>/story/YYYY-MM-DD</code> with a share image, share buttons, Coingecko credit and data time. Every line is a template filled with real numbers; "why" is only a data fact. Past days aren't archived, so old dates say "No story kept". The closed-market section is untested while the market is closed.</td></tr>
     <tr><td>README and submission</td><td><span class="pill todo">Not started</span></td>

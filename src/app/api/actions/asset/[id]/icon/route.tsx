@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 
+import { realPriceCredit } from "@/components/ui/attribution";
 import { fmtPct, fmtUsd, getAssetBlinkData } from "@/lib/actions";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -34,6 +35,9 @@ export async function GET(request: Request, ctx: RouteContext<"/api/actions/asse
         : data.comparison.status === "basis-differs"
           ? "Not priced per one share"
           : "Real price unavailable";
+
+  // Name the real-price provider actually used; IEX data carries IEX's attribution.
+  const realCredit = data.real ? realPriceCredit(data.real.source, "Real stock price") : "";
 
   return new ImageResponse(
     (
@@ -80,7 +84,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/actions/asse
 
         <div style={{ display: "flex", flexDirection: "column", fontSize: 20, color: MUTED }}>
           <div>Data provided by CoinGecko</div>
-          <div>Real stock price: Yahoo Finance</div>
+          {realCredit ? <div>{realCredit}</div> : null}
         </div>
       </div>
     ),

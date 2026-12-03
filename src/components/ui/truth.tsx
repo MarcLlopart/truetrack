@@ -1,4 +1,5 @@
 import { DASH, signedPct, utcTime } from "./fmt";
+import { REAL_SOURCES_ALL, realPriceCredit } from "./attribution";
 
 /**
  * "True or not" tiers for the gap between a token and its real stock:
@@ -58,7 +59,7 @@ export const COINGECKO_URL = "https://www.coingecko.com";
 
 /** The source line that sits under every block of market data. */
 /** Real-price providers, in the order the data layer tries them. */
-export const REAL_SOURCES_DEFAULT = "Alpaca (IEX), Yahoo Finance";
+export const REAL_SOURCES_DEFAULT = REAL_SOURCES_ALL;
 
 /**
  * `real`: true credits both real-price providers; a string names the ones
@@ -75,7 +76,7 @@ export function SourceLine({ at, real = false, extra }: { at?: string; real?: bo
           CoinGecko
         </a>
       </span>
-      {real ? <span>· Real prices: {typeof real === "string" ? real : REAL_SOURCES_DEFAULT}</span> : null}
+      {real ? <span>· {realPriceCredit(typeof real === "string" ? real : REAL_SOURCES_DEFAULT)}</span> : null}
       {extra ? <span>· {extra}</span> : null}
     </div>
   );

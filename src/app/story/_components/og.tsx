@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 import { factText, type Story } from "../_data/story";
+import { realPriceCredit } from "@/components/ui/attribution";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -25,7 +26,9 @@ function longDate(date: string) {
 
 /** 1200×630 share image of the story. Credits and data time are on the image so they survive reposts. */
 export async function storyImage(story: Story | null, note?: string) {
-  const facts = story ? story.facts.slice(0, 4) : [];
+  // A two-line headline leaves room for three bullets, a one-line one for four.
+  const twoLines = !!story && story.headline.length > 40;
+  const facts = story ? story.facts.slice(0, twoLines ? 3 : 4) : [];
   return new ImageResponse(
     (
       <div
@@ -53,14 +56,24 @@ export async function storyImage(story: Story | null, note?: string) {
           <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: 2, color: "#2f5be8", textTransform: "uppercase" }}>
             {story ? `${longDate(story.date)} · What moved` : "Daily story"}
           </div>
-          <div style={{ fontFamily: "Serif", fontSize: story && story.headline.length > 70 ? 48 : 56, lineHeight: 1.1, color: "#0d0f12", marginTop: 14 }}>
+          <div
+            style={{
+              display: "flex",
+              fontFamily: "Serif",
+              fontSize: story && story.headline.length > 70 ? 44 : 52,
+              lineHeight: 1.18,
+              color: "#0d0f12",
+              marginTop: 14,
+              marginBottom: 26,
+            }}
+          >
             {story ? story.headline : (note ?? "Market data is unavailable right now.")}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 22, gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {facts.map((f, i) => (
               <div key={i} style={{ display: "flex", fontSize: 24, color: "#545a64", lineHeight: 1.3 }}>
                 <span style={{ color: COLOR[f.tone], width: 30, flexShrink: 0 }}>{MARK[f.tone]}</span>
-                <span style={{ display: "flex" }}>{truncate(factText(f), 92)}</span>
+                <span style={{ display: "flex" }}>{truncate(firstClause(factText(f)), 82)}</span>
               </div>
             ))}
           </div>
@@ -80,7 +93,8 @@ export async function storyImage(story: Story | null, note?: string) {
               true<span style={{ color: "#2f5be8" }}>track</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-              <span>Data provided by CoinGecko · Real prices: Alpaca (IEX), Yahoo Finance</span>
+              <span>Data provided by CoinGecko</span>
+              <span>{realPriceCredit()}</span>
               <span>{story ? `As of ${story.fetchedAt.slice(11, 16)} UTC, ${story.date}` : ""}</span>
             </div>
           </div>
@@ -95,6 +109,11 @@ export async function storyImage(story: Story | null, note?: string) {
       ],
     },
   );
+}
+
+/** The image has room for one line per fact: keep its main clause ("…; the real X is …" and ", while …" are dropped). */
+function firstClause(s: string) {
+  return s.split("; ")[0].split(", while ")[0].split(", the widest")[0];
 }
 
 function truncate(s: string, n: number) {

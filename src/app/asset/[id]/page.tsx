@@ -7,6 +7,7 @@ import { DriftCharts, type DriftPointLite, type SessionLite } from "@/components
 import { TokenLogo } from "@/components/ui/TokenLogo";
 import { shortIssuer, usd, usdCompact, utcTime } from "@/components/ui/fmt";
 import { Change, GapBadge, SESSION_LABEL, SourceLine } from "@/components/ui/truth";
+import { QuickBuy } from "@/components/wallet/QuickBuy";
 import { WhereToBuy } from "@/components/WhereToBuy";
 import { getClosedMarketDrift } from "@/lib/drift";
 import { getLiquidity } from "@/lib/liquidity";
@@ -159,6 +160,13 @@ async function Asset({ params }: Pick<PageProps<"/asset/[id]">, "params">) {
           ) : null}
           <div id="buy" className="card card-pad" style={{ scrollMarginTop: 80 }}>
             <div className="plain-ui">
+              {row.price != null ? (
+                <div style={{ marginBottom: 16 }}>
+                  <QuickBuy
+                    asset={{ mint: row.mint, name: row.name, symbol: row.symbol, image: row.image, ticker: row.ticker }}
+                  />
+                </div>
+              ) : null}
               <WhereToBuy asset={{ id: row.id, mint: row.mint, symbol: row.symbol, issuer: row.issuer }} />
             </div>
             <p className="small muted" style={{ marginTop: 8 }}>
@@ -211,6 +219,11 @@ function TrueOrNot({ row, at }: { row: Row; at: string }) {
                 ? `This token is priced on a different basis from one ${row.ticker} share${row.basisRatio ? ` (it trades at about ${row.basisRatio.toFixed(1)}× the share price)` : ""}, for example after a split. A gap would be misleading, so none is shown.`
                 : `The token trades ${Math.abs(row.gapPct ?? 0).toFixed(2)}% ${(row.gapPct ?? 0) >= 0 ? "above" : "below"} the real ${row.ticker} price (${SESSION_LABEL[real.session]}).`}
       </p>
+      {real ? (
+        <div style={{ marginTop: 10 }}>
+          <SourceLine at={at} real={[real.source, real.closeSource].filter(Boolean).join(", ")} />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { int, shortIssuer, usdCompact, utcTime } from "@/components/ui/fmt";
 import { type MoverItem, MoversTabs } from "@/components/ui/Movers";
 import { TokenLogo } from "@/components/ui/TokenLogo";
 import { GapBadge, SourceLine } from "@/components/ui/truth";
+import { WalletButton } from "@/components/wallet/WalletButton";
 
 import { furthestFromReal, getSnapshot, type Group, movers, shortName, type Snapshot } from "./_data/snapshot";
 
@@ -119,9 +120,7 @@ async function Today() {
           <p className="ink2 small" style={{ margin: "6px 0 12px" }}>
             Connect a Solana wallet to see whether the stocks you hold track their real prices. Read-only.
           </p>
-          <Link href="/wallet" className="btn btn-primary btn-block">
-            Connect wallet
-          </Link>
+          <WalletButton variant="cta" />
         </div>
         <div className="card card-pad">
           <h3>Try a portfolio</h3>

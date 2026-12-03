@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 
+import { shortIssuer } from "@/components/ui/fmt";
 import { getSolanaTokenPools } from "@/lib/coingecko";
 import { getClosedMarketDrift } from "@/lib/drift";
 
@@ -167,7 +168,9 @@ export async function getStory(): Promise<Story> {
 
   const facts: Fact[] = [];
   if (loser && loser.lead.change24h! < 0) {
-    const issuers = [...new Set(loser.tokens.map((t) => t.issuer).filter(Boolean))].join(" and ");
+    const issuers = new Intl.ListFormat("en-GB", { type: "conjunction" }).format([
+      ...new Set(loser.tokens.map((t) => t.issuer).filter((x): x is string => !!x).map(shortIssuer)),
+    ]);
     // The real stock's move since its last close (valid in every session).
     const realQ = loser.lead.real;
     const real = realQ ? realQ.changePct : null;

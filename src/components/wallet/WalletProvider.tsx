@@ -1,7 +1,7 @@
 "use client";
 
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
-import { PrivyProvider, useLogin, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
+import { PrivyProvider, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
@@ -106,14 +106,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
 /** Maps Privy's hooks onto the app's SolanaWallet context. */
 function PrivyBridge({ children }: { children: ReactNode }) {
-  const { ready, authenticated, user, logout } = usePrivy();
-  const { login } = useLogin();
+  const { ready, authenticated, user, logout, connectOrCreateWallet } = usePrivy();
   const { wallets, ready: walletsReady } = useWallets();
   const { signTransaction: privySign } = useSignTransaction();
 
   // Prefer the wallet the user signed in with; otherwise the first connected one.
+  // An external wallet counts as connected without a Privy login: connecting it
+  // is one approval in the wallet, with no extra "sign in" message to sign.
+  // Wallets that approved this site before reconnect silently on the next visit.
   const primary = user?.wallet?.chainType === "solana" ? user.wallet.address : undefined;
-  const wallet = authenticated ? (wallets.find((w) => w.address === primary) ?? wallets[0] ?? null) : null;
+  const wallet = wallets.find((w) => w.address === primary) ?? wallets[0] ?? null;
   const embedded = Boolean(wallet && /privy/i.test(wallet.standardWallet.name));
 
   const signTransaction = useCallback(
@@ -134,9 +136,9 @@ function PrivyBridge({ children }: { children: ReactNode }) {
     try {
       if (wallet && !embedded) await wallet.disconnect();
     } finally {
-      await logout();
+      if (authenticated) await logout();
     }
-  }, [wallet, embedded, logout]);
+  }, [wallet, embedded, authenticated, logout]);
 
   const value = useMemo<SolanaWallet>(
     () => ({
@@ -146,11 +148,12 @@ function PrivyBridge({ children }: { children: ReactNode }) {
       walletName: wallet ? (embedded ? "Privy wallet" : wallet.standardWallet.name) : null,
       embedded,
       account: user?.email?.address ?? user?.google?.email ?? null,
-      connect: () => login(),
+      // One modal: pick a wallet (connect, no sign-in message) or sign in with email/Google.
+      connect: () => connectOrCreateWallet(),
       disconnect,
       signTransaction,
     }),
-    [ready, walletsReady, wallet, embedded, user, login, disconnect, signTransaction],
+    [ready, walletsReady, wallet, embedded, user, connectOrCreateWallet, disconnect, signTransaction],
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

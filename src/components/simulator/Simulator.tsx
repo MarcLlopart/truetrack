@@ -25,6 +25,7 @@ import {
 } from "./plans";
 import styles from "./Simulator.module.css";
 import { SwapPlan } from "./SwapPlan";
+import { Templates } from "./Templates";
 
 interface RunItem {
   planId: string;
@@ -240,6 +241,15 @@ export function Simulator() {
             />
           </label>
         </div>
+
+        <Templates
+          assets={assets}
+          address={address}
+          onApply={(picks, name) =>
+            // Take the template's name only while the portfolio still has a default or template name.
+            update({ picks, name: /^(Portfolio \d+|Broad market|Big Tech|Lower volatility|Diversified risk parity|My wallet)$/.test(plan.name) ? name : plan.name })
+          }
+        />
 
         <AssetPicker assets={assets} assetsAt={assetsAt} error={assetsError} onRetry={retryAssets} picks={plan.picks} onChange={(picks) => update({ picks })} />
       </section>
