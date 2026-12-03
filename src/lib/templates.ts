@@ -289,15 +289,15 @@ async function lowerVolatility(pool: Candidate[]): Promise<Built> {
   const h = await withHistory(pool.slice(0, MIN_VAR_UNIVERSE));
   if (!h || h.kept.length < 5) return { unavailable: "too few liquid assets have enough price history" };
   let { kept, estimates } = h;
-  let w = minVariance(estimates.covDaily, WEIGHT_CAP);
+  let w = minVariance(estimates.covDaily!, WEIGHT_CAP);
   // Keep at most 10 holdings (the simulator's limit), then re-optimise over those.
   const order = w.map((x, i) => [x, i] as const).sort((a, b) => b[0] - a[0]);
   const keep = order.filter(([x], k) => x > 0.005 && k < MAX_HOLDINGS).map(([, i]) => i);
   if (keep.length < kept.length) {
     kept = keep.map((i) => kept[i]);
     const sub = (m: number[][]) => keep.map((i) => keep.map((j) => m[i][j]));
-    estimates = { ...estimates, covDaily: sub(estimates.covDaily) };
-    w = minVariance(estimates.covDaily, Math.max(WEIGHT_CAP, 1 / kept.length));
+    estimates = { ...estimates, covDaily: sub(estimates.covDaily!) };
+    w = minVariance(estimates.covDaily!, Math.max(WEIGHT_CAP, 1 / kept.length));
   }
   return {
     id: "lower-volatility",

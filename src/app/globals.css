@@ -1792,3 +1792,8 @@ details.how li {
   align-items: center;
   min-height: 44px;
 }
+/* Explainer evidence the source flags as possibly outdated (old period in a new headline): shown, but muted. */
+.why-reasons li.why-outdated,
+.why-reasons li.why-outdated a {
+  color: var(--muted);
+}

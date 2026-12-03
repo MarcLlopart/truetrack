@@ -7,6 +7,8 @@ import { getSnapshot, type Group, type Row } from "@/app/_data/snapshot";
 
 import { toAlpacaSymbol } from "./alpaca";
 import { getCalendar, getMacroEvents, getTickerEvents, type CalendarEvent } from "./calendar";
+import { IEX_ATTRIBUTION, usesIex } from "@/components/ui/attribution";
+
 import { COINGECKO_ATTRIBUTION } from "./coingecko";
 import { getLiquidity } from "./liquidity";
 import { getHeadlines, NEWS_ATTRIBUTION, type Headline } from "./news";
@@ -277,7 +279,12 @@ export async function explainMover(rwaId: string): Promise<Explanation | null> {
       .then((c) => ({ missing: c.missing, from: c.window.from }))
       .catch(() => ({ missing: ["Calendar unavailable right now"], from: null as string | null })),
   ]);
-  const calendarMissing = calendarInfo.missing;
+  // Users see what isn't covered, not setup notes ("CPI, jobs report and PPI dates: set FRED_API_KEY …").
+  const calendarMissing = calendarInfo.missing.map((m) => {
+    const what = m.split(":")[0].trim();
+    if (/covered|unavailable/i.test(what)) return what;
+    return /unavailable/i.test(m) ? `${what} unavailable right now` : `${what} aren't covered yet`;
+  });
   const sectorEtf = sector ? (SECTOR_ETF[sector] ?? null) : null;
   const benchmarks = ["SPY", "QQQ", ...(sectorEtf ? [sectorEtf] : [])];
   const prices = await getReferencePrices([...(ticker ? [ticker] : []), ...benchmarks]).catch(
@@ -288,6 +295,8 @@ export async function explainMover(rwaId: string): Promise<Explanation | null> {
   const qqq = prices.get("QQQ") ?? null;
   const sec = sectorEtf ? (prices.get(sectorEtf) ?? null) : null;
   for (const p of [realQuote, spy, qqq, sec]) if (p) sources.add(p.source);
+  // IEX's terms: credit "IEX Real-Time Price and Last Sale" wherever an IEX price is shown.
+  if (usesIex([realQuote, spy, qqq, sec].map((p) => p?.source))) sources.add(IEX_ATTRIBUTION);
 
   const holidayToday = macroToday.some((e) => e.type === "market_holiday");
   const phase = marketPhase(holidayToday);
@@ -301,18 +310,33 @@ export async function explainMover(rwaId: string): Promise<Explanation | null> {
   const tokenMove = lead.change24h;
   const why: { reason: Reason; rank: number }[] = [];
 
-  // 1. Scheduled events for the stock, yesterday and today.
-  const recentEvents = tickerEvents.filter((e) => e.date === today || e.date === yesterday);
+  // 1. Scheduled events for the stock. Earnings from the last 3 days (an after-close
+  // report moves the stock the next trading day, inside the token's 24 hours); other
+  // corporate actions from yesterday and today.
+  const ago = (date: string) => {
+    const d = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000);
+    return d === 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+  };
+  const recentEvents = tickerEvents.filter((e) =>
+    e.type === "earnings" ? e.date >= shiftDate(today, -3) && e.date <= today : e.date === today || e.date === yesterday,
+  );
   for (const e of recentEvents) {
     sources.add(e.source.name);
-    why.push({
-      rank: e.type === "earnings" ? 100 : 90,
-      reason: {
-        kind: "event",
-        title: `${e.title} ${e.date === today ? "today" : "yesterday"}`,
-        evidence: [{ label: eventLabel(e), source: e.source.name, url: e.source.url, at: e.startsAt }],
-      },
-    });
+    const evidence: Evidence[] = [{ label: eventLabel(e), source: e.source.name, url: e.source.url, at: e.startsAt }];
+    let rank = e.type === "earnings" ? 100 : 90;
+    let title = `${e.title} ${ago(e.date)}`;
+    // A dividend lowers the price by about its cash amount: rank it by how much of the move that can explain.
+    const cash = typeof e.details?.cashPerShare === "number" ? e.details.cashPerShare : null;
+    if (e.type === "dividend" && cash != null && realQuote) {
+      const share = (cash / realQuote.price) * 100;
+      const move = Math.abs(stockMove?.pct ?? tokenMove ?? 0);
+      evidence.push({ label: `Dividend $${cash.toFixed(2)} a share = ${share.toFixed(2)}% of the price`, source: e.source.name });
+      if (share < 0.5 || share < move / 4) {
+        rank = 20;
+        title = `${e.title} ${ago(e.date)}: $${cash.toFixed(2)} a share (${share.toFixed(2)}% of the price), too small to explain most of the move`;
+      }
+    }
+    why.push({ rank, reason: { kind: "event", title, evidence } });
   }
 
   // 2. Headlines about the stock (focused ones first: tagged with few tickers).
@@ -466,7 +490,7 @@ export async function explainMover(rwaId: string): Promise<Explanation | null> {
             source: [headlines === null ? null : NEWS_ATTRIBUTION, "calendar"].filter(Boolean).join(", "),
           },
           ...(staleNote ? [staleNote] : []),
-          ...calendarMissing.map((m) => ({ label: `Not covered by the calendar: ${m}`, source: "calendar" })),
+          ...calendarMissing.map((m) => ({ label: `Calendar: ${m}`, source: "calendar" })),
         ],
       },
     });

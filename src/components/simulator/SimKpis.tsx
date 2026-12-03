@@ -56,7 +56,7 @@ export function SimKpis({ result, estimates, years }: { result: PlanResult; esti
         <div className={styles.tile}>
           <div className={styles.label}>Volatility per year</div>
           <div className={styles.value}>{(k.annualVol * 100).toFixed(1)}%</div>
-          <div className={styles.hint}>of the portfolio, from its real daily prices</div>
+          <div className={styles.hint}>of the portfolio, as the model uses it</div>
         </div>
         <div className={styles.tile}>
           <div className={styles.label}>Typical worst drop</div>
@@ -67,8 +67,11 @@ export function SimKpis({ result, estimates, years }: { result: PlanResult; esti
         </div>
       </div>
       <p className={styles.foot}>
-        {result.paths.toLocaleString()} paths · price history {isoDate(estimates.start)} to {isoDate(estimates.end)} (
-        {estimates.observations} days) · <strong>Simulation, not a forecast. Not investment advice.</strong>
+        {result.paths.toLocaleString()} paths ·{" "}
+        {/* Per-asset sources when the model fitted on real stock history; else the shared token window. */}
+        {estimates.historySummary ??
+          `price history ${isoDate(estimates.start)} to ${isoDate(estimates.end)} (${estimates.observations} days)`}{" "}
+        · <strong>Simulation, not a forecast. Not investment advice.</strong>
       </p>
     </>
   );

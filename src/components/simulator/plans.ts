@@ -16,7 +16,8 @@ export interface Plan {
 
 export interface Settings {
   years: number;
-  historyDays: 180 | 365;
+  /** "auto": the real stock's history when the token tracks it; a number: token prices only, last N days. */
+  historyDays: "auto" | 180 | 365;
   drift: DriftMode;
   paths: number;
 }
@@ -27,9 +28,9 @@ export const PATH_COUNTS = [10_000, 50_000, 100_000] as const;
 /** Every run covers this many years; the horizon buttons show any part of it. */
 export const SIMULATED_YEARS = 10;
 /** Real returns by default; "no growth" is the alternative. */
-export const DEFAULT_SETTINGS: Settings = { years: 5, historyDays: 365, drift: "historical", paths: 100_000 };
+export const DEFAULT_SETTINGS: Settings = { years: 5, historyDays: "auto", drift: "historical", paths: 100_000 };
 /** Bump when defaults change in a way saved settings should not override. */
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 let created = 0;
 
@@ -97,7 +98,7 @@ export function loadPlans(assets: TokenizedAsset[]): { plans: Plan[]; active: nu
       active: num(stored.active, 0, plans.length - 1, 0),
       settings: {
         years: HORIZON_YEARS.includes(s.years as never) ? s.years : DEFAULT_SETTINGS.years,
-        historyDays: s.historyDays === 180 ? 180 : 365,
+        historyDays: s.historyDays === 180 ? 180 : s.historyDays === 365 ? 365 : "auto",
         drift: s.drift === "zero" ? "zero" : "historical",
         paths: PATH_COUNTS.includes(s.paths as never) ? s.paths : DEFAULT_SETTINGS.paths,
       },

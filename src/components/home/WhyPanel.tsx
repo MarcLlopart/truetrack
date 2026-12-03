@@ -101,7 +101,7 @@ export function WhyPanel({ rwaId, fallback, leadId }: { rwaId: string | null; fa
             {r.evidence.length ? (
               <ul>
                 {r.evidence.map((e, j) => (
-                  <li key={j}>
+                  <li key={j} className={e.flag === "may-be-outdated" ? "why-outdated" : undefined}>
                     {e.url ? (
                       <a href={e.url} target="_blank" rel="noopener noreferrer">
                         {e.label}

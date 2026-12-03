@@ -2,8 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { HistoryResponse } from "@/lib/api-types";
-import { atHorizon, DEFAULT_SEED, estimate, PERCENTILES, simulatePlan, type Estimates, type PlanResult } from "@/lib/montecarlo";
+import {
+  atHorizon,
+  DEFAULT_SEED,
+  estimateFromHistories,
+  PERCENTILES,
+  simulatePlan,
+  type AssetHistoryInput,
+  type Estimates,
+  type PlanResult,
+} from "@/lib/montecarlo";
 import type { AssetsResponse, TokenizedAsset } from "@/lib/types";
 
 import { getJson, isoDate, pct, usd } from "../format";
@@ -161,9 +169,12 @@ export function Simulator() {
         try {
           const chosen = p.picks.filter((k) => k.weight > 0);
           const ids = chosen.map((k) => k.asset.id).join(",");
-          const history = await getJson<HistoryResponse>(`/api/history?ids=${ids}&days=${settings.historyDays}`);
-          source = history.source;
-          const estimates = estimate(history.series);
+          const mode = settings.historyDays === "auto" ? "mode=auto" : `mode=token&days=${settings.historyDays}`;
+          const history = await getJson<{ assets: AssetHistoryInput[]; attribution: string }>(
+            `/api/sim-history?ids=${ids}&${mode}`,
+          );
+          source = history.attribution;
+          const estimates = estimateFromHistories(history.assets);
           // Let the "Running…" state paint before the CPU-heavy part.
           await new Promise((r) => setTimeout(r, 0));
           const result = simulatePlan({
@@ -283,7 +294,8 @@ export function Simulator() {
         <summary>
           <strong>Advanced</strong>{" "}
           <span className="small ink2">
-            {settings.drift === "zero" ? "no growth" : "real returns"} · last {settings.historyDays} days ·{" "}
+            {settings.drift === "zero" ? "no growth" : "real returns"} ·{" "}
+            {settings.historyDays === "auto" ? "stock history when tracked" : `token prices, ${settings.historyDays} days`} ·{" "}
             {settings.paths.toLocaleString()} paths
           </span>
         </summary>
@@ -297,12 +309,13 @@ export function Simulator() {
           </label>
           <label className="field">
             <span>History window</span>
-            <select value={settings.historyDays} onChange={(e) => set({ historyDays: Number(e.target.value) === 180 ? 180 : 365 })}>
-              {[180, 365].map((w) => (
-                <option key={w} value={w}>
-                  last {w} days
-                </option>
-              ))}
+            <select
+              value={String(settings.historyDays)}
+              onChange={(e) => set({ historyDays: e.target.value === "180" ? 180 : e.target.value === "365" ? 365 : "auto" })}
+            >
+              <option value="auto">Auto: real stock history (up to 10 years) when the token tracks it</option>
+              <option value="365">Token prices only: last 365 days</option>
+              <option value="180">Token prices only: last 180 days</option>
             </select>
           </label>
           <label className="field">
@@ -533,10 +546,11 @@ function Results({
         <strong>A simulation, not a forecast or investment advice.</strong>{" "}
         {run.settings.drift === "zero"
           ? "No growth assumed: only the real volatility of the past"
-          : "Real returns and volatility of the past"}{" "}
-        {est.observations} days, projected forward. Real outcomes can fall outside every band.
-        {years >= 3 && est.observations < 350
-          ? ` The shared price history is under a year (from ${isoDate(est.start)}), which says little about ${years} years.`
+          : "Real returns and volatility of past prices"}
+        , projected forward: {est.historySummary ?? `${isoDate(est.start)} to ${isoDate(est.end)}`}. Real outcomes can fall
+        outside every band.
+        {run.settings.drift !== "zero" && est.zeroDrift?.some(Boolean)
+          ? ` Short histories (${est.assets!.filter((a) => a.zeroDrift).map((a) => a.symbol).join(", ")}) are given no expected growth: a few months of prices say little about years ahead; only their volatility is used.`
           : ""}
       </p>
 
@@ -572,16 +586,17 @@ function Results({
       <summary>How this was calculated</summary>
       <h3>Parameters estimated from real prices</h3>
       <p className="small ink2">
-        Portfolio as a whole: {pct(result.annualReturn)} annualised log return (historical), {pct(result.annualVol)}{" "}
-        annualised volatility.
+        Portfolio as modelled: {pct(result.annualReturn)} a year (log return{run.settings.drift === "zero" ? ", no growth" : ""}),{" "}
+        {pct(result.annualVol)} volatility a year.
       </p>
       <table>
         <thead>
           <tr>
             <th>Asset</th>
             <th>Weight</th>
-            <th>Annualised log return (historical)</th>
-            <th>Annualised volatility</th>
+            <th>Return a year (log, historical)</th>
+            <th>Volatility a year</th>
+            <th>History used</th>
           </tr>
         </thead>
         <tbody>
@@ -589,15 +604,28 @@ function Results({
             <tr key={p.asset.id}>
               <td>{p.asset.symbol}</td>
               <td>{pct(p.weight / weightSum)}</td>
-              <td>{pct(est.annualReturn[i])}</td>
+              <td>
+                {pct(est.annualReturn[i])}
+                {run.settings.drift !== "zero" && est.zeroDrift?.[i] ? " (not used: short history)" : ""}
+              </td>
               <td>{pct(est.annualVol[i])}</td>
+              <td className="small">
+                {est.assets?.[i] ? (
+                  <>
+                    <strong>{est.assets[i].basis === "stock" ? `Real ${est.assets[i].ticker} stock` : "Token"}</strong>,{" "}
+                    {isoDate(est.assets[i].start)} to {isoDate(est.assets[i].end)} ({est.assets[i].observations} daily
+                    returns{est.assets[i].zeroDrift ? `; short history, ${est.assets[i].spanDays} days` : ""}). {est.assets[i].source}.{" "}
+                    <span className="ink2">{est.assets[i].reason}.</span>
+                  </>
+                ) : null}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
       {picks.length > 1 ? (
         <details>
-          <summary>Correlation matrix (daily log returns)</summary>
+          <summary>Correlation matrix (daily log returns, on the dates each pair shares)</summary>
           <table>
             <thead>
               <tr>
@@ -624,19 +652,21 @@ function Results({
       <h3>Method</h3>
       <ul className="method">
         <li>
-          Data: daily USD prices of each token from{" "}
+          Data:{" "}
+          {run.settings.historyDays === "auto"
+            ? "for each token that tracks its real stock (within 2% of the real price now, and weekly moves correlating at least 0.8 over at least 12 weeks), the stock's own daily closes for up to 10 years, adjusted for splits and dividends (Yahoo Finance); for any other token, its own daily prices"
+            : `each token's own daily prices, last ${run.settings.historyDays} days`}{" "}
+          from{" "}
           <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer">
             CoinGecko
-          </a>{" "}
-          ({run.source}), last {run.settings.historyDays} days requested. Window used for {item.name}:{" "}
-          {isoDate(est.start)} to {isoDate(est.end)}, the days all its tokens share ({est.observations} daily returns).
-          Each portfolio is fitted to its own window.
+          </a>
+          . For {item.name}: {est.historySummary}.
         </li>
         <li>
-          Model: the portfolio&apos;s daily return is the weighted sum of its tokens&apos; real daily returns, which keeps
-          their correlations. Its daily log returns are fitted to a normal distribution and aggregated to monthly steps
-          over {result.paths.toLocaleString()} paths (seed {result.seed}). Annualised figures use 365 days, because the
-          tokens trade every day.
+          Model: each asset&apos;s yearly log return and volatility come from its own history (stock trading days ×252,
+          token days ×365); correlations from the dates each pair shares (pairs sharing fewer than 30 returns count as
+          uncorrelated). The portfolio, rebalanced to its target weights, is lognormal with those moments, simulated in
+          monthly steps over {result.paths.toLocaleString()} paths (seed {result.seed}).
         </li>
         <li>
           Monthly additions are added at each month-end and invested at the target weights, so the portfolio stays at
@@ -646,7 +676,7 @@ function Results({
           Expected return:{" "}
           {run.settings.drift === "zero"
             ? "set to zero, so the expected value of each month's growth is flat and the spread comes only from volatility."
-            : "the historical average log return of the window. A year or less of returns is a very noisy guide to the future."}
+            : `each asset's historical average log return over its own history. Token histories shorter than two years get no expected growth (volatility only); a decade of stock history is still only a rough guide.`}
         </li>
         <li>
           Same random draws for every portfolio, so differences between them come from the portfolios, not luck. No

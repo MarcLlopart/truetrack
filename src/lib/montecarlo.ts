@@ -1,10 +1,11 @@
 /**
  * Monte Carlo simulation of a portfolio of tokenised assets with monthly additions.
  *
- * Method (after the Stock-Portfolio-Analysis engine): the portfolio's daily
- * return is the weighted sum of its assets' real daily returns, so the
- * historical correlations are kept. Its log returns are fitted to a lognormal
- * model and aggregated exactly to monthly steps. Contributions arrive at each
+ * Method (after the Stock-Portfolio-Analysis engine): each asset's yearly log
+ * return and volatility come from its own daily history (the real stock's when
+ * the token tracks it, else the token's), correlations from the dates each pair
+ * shares. The portfolio, rebalanced to its target weights, is lognormal with
+ * those moments, in monthly steps. Contributions arrive at each
  * month-end. Every portfolio uses the same seed (common random numbers), so
  * differences between compared portfolios come from the portfolios, not from
  * luck. Memory is O(paths + months). No fees, taxes or slippage.
@@ -19,24 +20,58 @@ export interface PriceSeries {
 
 export interface Estimates {
   ids: string[];
-  /** Window used: first and last common day (ms), and number of daily returns. */
+  /** Window used: first and last day (ms) across assets, and the most daily returns any asset has. */
   start: number;
   end: number;
   observations: number;
-  /** Mean daily log return per asset. */
-  meanDaily: number[];
-  /** Daily log-return covariance matrix. */
-  covDaily: number[][];
-  /** Annualised (x365, the tokens trade every day) mean log return and volatility. */
+  /** Mean daily log return per asset (estimate() only). */
+  meanDaily?: number[];
+  /** Daily log-return covariance matrix (estimate() only). */
+  covDaily?: number[][];
+  /** Annualised mean log return and volatility per asset. */
   annualReturn: number[];
   annualVol: number[];
   correlation: number[][];
-  /** Daily log returns per asset over the common window, aligned by day. */
-  returns: number[][];
+  /** Daily log returns per asset over the common window (estimate() only). */
+  returns?: number[][];
+  /** Assets whose expected return is set to zero in "real returns" mode (short histories). */
+  zeroDrift?: boolean[];
+  /** Which history each asset was fitted on (estimateFromHistories()). */
+  assets?: AssetFit[];
+  /** One line for the results, e.g. "Stock histories 2016-12-02 to 2026-12-02 for 4 assets; …". */
+  historySummary?: string;
+}
+
+/** One asset's history, as served by /api/sim-history. */
+export interface AssetHistoryInput {
+  id: string;
+  symbol: string;
+  ticker: string | null;
+  basis: "stock" | "token";
+  reason: string;
+  source: string;
+  periodsPerYear: 252 | 365;
+  points: { t: number; price: number }[];
+}
+
+export interface AssetFit {
+  id: string;
+  symbol: string;
+  ticker: string | null;
+  basis: "stock" | "token";
+  reason: string;
+  source: string;
+  start: number;
+  end: number;
+  /** Daily returns used. */
+  observations: number;
+  /** Calendar days the history spans. */
+  spanDays: number;
+  /** True when its expected return is set to zero in "real returns" mode. */
+  zeroDrift: boolean;
 }
 
 const DAYS_PER_YEAR = 365;
-const DAYS_PER_MONTH = DAYS_PER_YEAR / 12;
 const MIN_OBSERVATIONS = 60;
 
 /** Estimate return parameters from the days all series share. */
@@ -77,6 +112,116 @@ export function estimate(series: PriceSeries[]): Estimates {
     annualVol: vol.map((v) => v * Math.sqrt(DAYS_PER_YEAR)),
     correlation,
     returns,
+  };
+}
+
+/** A token history shorter than this many days gets a zero expected return in "real returns" mode. */
+export const SHORT_HISTORY_DAYS = 365 * 2;
+/** Pairs sharing fewer returns than this get correlation 0 (stated in the method). */
+const MIN_PAIR_OBSERVATIONS = 30;
+
+const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** Log returns between consecutive points: any gap for trading-day series, one-day gaps only for daily tokens. */
+function logReturns(h: AssetHistoryInput) {
+  const out: { t: number; r: number }[] = [];
+  const p = h.points;
+  for (let k = 1; k < p.length; k++) {
+    if (h.periodsPerYear === 365 && p[k].t - p[k - 1].t !== 86_400_000) continue;
+    out.push({ t: p[k].t, r: Math.log(p[k].price / p[k - 1].price) });
+  }
+  return out;
+}
+
+/**
+ * Per-asset estimates from each asset's own history (stock: trading days, ×252;
+ * token: calendar days, ×365). Correlation of a pair comes from returns between
+ * consecutive dates both series have. Token histories shorter than
+ * SHORT_HISTORY_DAYS are flagged zeroDrift: their few months of returns say
+ * little about the years ahead.
+ */
+export function estimateFromHistories(histories: AssetHistoryInput[]): Estimates {
+  if (histories.length === 0) throw new Error("No assets selected.");
+  const fits: AssetFit[] = [];
+  const annualReturn: number[] = [];
+  const annualVol: number[] = [];
+  for (const h of histories) {
+    const r = logReturns(h).map((x) => x.r);
+    const n = r.length;
+    if (n < MIN_OBSERVATIONS) {
+      throw new Error(`${h.symbol}: only ${n} daily returns; at least ${MIN_OBSERVATIONS} are needed.`);
+    }
+    const mean = r.reduce((a, b) => a + b, 0) / n;
+    const sd = Math.sqrt(r.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+    annualReturn.push(mean * h.periodsPerYear);
+    annualVol.push(sd * Math.sqrt(h.periodsPerYear));
+    const start = h.points[0].t;
+    const end = h.points[h.points.length - 1].t;
+    const spanDays = Math.round((end - start) / 86_400_000);
+    fits.push({
+      id: h.id,
+      symbol: h.symbol,
+      ticker: h.ticker,
+      basis: h.basis,
+      reason: h.reason,
+      source: h.source,
+      start,
+      end,
+      observations: n,
+      spanDays,
+      zeroDrift: h.basis === "token" && spanDays < SHORT_HISTORY_DAYS,
+    });
+  }
+  // Pairwise correlation over shared dates.
+  const maps = histories.map((h) => new Map(h.points.map((p) => [p.t, p.price])));
+  const correlation = histories.map((_, i) =>
+    histories.map((__, j) => {
+      if (i === j) return 1;
+      const common = [...maps[i].keys()].filter((t) => maps[j].has(t)).sort((a, b) => a - b);
+      const ri: number[] = [];
+      const rj: number[] = [];
+      for (let k = 1; k < common.length; k++) {
+        ri.push(Math.log(maps[i].get(common[k])! / maps[i].get(common[k - 1])!));
+        rj.push(Math.log(maps[j].get(common[k])! / maps[j].get(common[k - 1])!));
+      }
+      const n = ri.length;
+      if (n < MIN_PAIR_OBSERVATIONS) return 0;
+      const mi = ri.reduce((a, b) => a + b, 0) / n;
+      const mj = rj.reduce((a, b) => a + b, 0) / n;
+      let sij = 0;
+      let sii = 0;
+      let sjj = 0;
+      for (let k = 0; k < n; k++) {
+        sij += (ri[k] - mi) * (rj[k] - mj);
+        sii += (ri[k] - mi) ** 2;
+        sjj += (rj[k] - mj) ** 2;
+      }
+      return sii > 0 && sjj > 0 ? sij / Math.sqrt(sii * sjj) : 0;
+    }),
+  );
+  const stock = fits.filter((f) => f.basis === "stock");
+  const token = fits.filter((f) => f.basis === "token");
+  const span = (fs: AssetFit[]) =>
+    `${isoDay(Math.min(...fs.map((f) => f.start)))} to ${isoDay(Math.max(...fs.map((f) => f.end)))}`;
+  const historySummary = [
+    stock.length ? `Real stock history ${span(stock)} for ${stock.length} asset${stock.length > 1 ? "s" : ""}` : null,
+    token.length
+      ? `token prices for ${token.map((f) => `${f.symbol} (${f.spanDays} days${f.zeroDrift ? ", short history" : ""})`).join(", ")}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join("; ");
+  return {
+    ids: histories.map((h) => h.id),
+    start: Math.min(...fits.map((f) => f.start)),
+    end: Math.max(...fits.map((f) => f.end)),
+    observations: Math.max(...fits.map((f) => f.observations)),
+    annualReturn,
+    annualVol,
+    correlation,
+    zeroDrift: fits.map((f) => f.zeroDrift),
+    assets: fits,
+    historySummary,
   };
 }
 
@@ -215,26 +360,21 @@ export function simulatePlan(input: PlanInput): PlanResult {
   if (!(total > 0)) throw new Error("Weights must add up to more than zero.");
   const weights = input.weights.map((w) => w / total);
 
-  // Portfolio daily return = weighted asset returns (rebalanced to target weights).
-  const n = estimates.observations;
-  const logs = new Float64Array(n);
-  for (let k = 0; k < n; k++) {
-    let r = 0;
-    for (let i = 0; i < weights.length; i++) r += weights[i] * Math.expm1(estimates.returns[i][k]);
-    if (!(r > -1)) throw new Error("A daily portfolio return of -100% or worse cannot be modelled.");
-    logs[k] = Math.log1p(r);
+  // Per-asset monthly log moments from the yearly estimates. "zero" (or a short
+  // history in "real" mode): -σ²/2, so the asset's expected monthly growth is 1.
+  const sd = estimates.annualVol.map((v) => v / Math.sqrt(12));
+  const m = estimates.annualReturn.map((r, i) =>
+    drift === "zero" || estimates.zeroDrift?.[i] ? -(sd[i] * sd[i]) / 2 : r / 12,
+  );
+  // Portfolio rebalanced to target weights: variance wᵀΣw, expected growth Σ w·E[growth],
+  // and a lognormal monthly step with those two moments.
+  let variance = 0;
+  for (let i = 0; i < weights.length; i++) {
+    for (let j = 0; j < weights.length; j++) variance += weights[i] * weights[j] * estimates.correlation[i][j] * sd[i] * sd[j];
   }
-  let mean = 0;
-  for (const l of logs) mean += l;
-  mean /= n;
-  let ss = 0;
-  for (const l of logs) ss += (l - mean) ** 2;
-  const sd = Math.sqrt(ss / (n - 1));
-
-  // Independent normal daily log returns sum exactly to a normal monthly step.
-  const sigma = sd * Math.sqrt(DAYS_PER_MONTH);
-  // "zero": -σ²/2 so the expected value of each month's growth factor is 1.
-  const mu = drift === "historical" ? mean * DAYS_PER_MONTH : -(sigma * sigma) / 2;
+  const sigma = Math.sqrt(Math.max(variance, 0));
+  const expectedGrowth = weights.reduce((acc, w, i) => acc + w * Math.exp(m[i] + (sd[i] * sd[i]) / 2), 0);
+  const mu = Math.log(expectedGrowth) - (sigma * sigma) / 2;
 
   const z = normals(rng(seed));
   const values = new Float64Array(paths).fill(initial);
@@ -298,8 +438,9 @@ export function simulatePlan(input: PlanInput): PlanResult {
       invested: put,
       probabilityAboveInvested: above / paths,
     },
-    annualReturn: mean * DAYS_PER_YEAR,
-    annualVol: sd * Math.sqrt(DAYS_PER_YEAR),
+    // The portfolio model's own yearly log return and volatility (after any zero-drift setting).
+    annualReturn: mu * 12,
+    annualVol: sigma * Math.sqrt(12),
     paths,
     seed,
   };

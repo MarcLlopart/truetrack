@@ -137,7 +137,7 @@ export async function KeyDates() {
       ) : null}
       {cal.missing.length ? (
         <p className="small ink2">
-          <b>Not covered yet:</b> {cal.missing.join(" ")}
+          {cal.missing.map((m) => (/[.!?]$/.test(m) ? m : `${m}.`)).join(" ")}
         </p>
       ) : null}
 
