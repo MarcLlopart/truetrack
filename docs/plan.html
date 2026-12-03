@@ -74,7 +74,7 @@
   <div class="card" style="margin-top:12px">
     <h3>Progress to a submittable demo</h3>
     <div class="bar"><span style="width:85%"></span></div>
-    <p class="meta">About 85%. Every feature is built and on GitHub. Left: one simulator decision, a few checks only you can do, deployment, README and the submission itself.</p>
+    <p class="meta">About 85%. Every feature is built and on GitHub. Left: a few checks only you can do, deployment, README and the submission itself.</p>
   </div>
 
   <h2>Hackathon rules</h2>
@@ -105,7 +105,7 @@
       <td>Token vs real price, gap, closed-market drift, liquidity, Solana trades, issuers, where to buy, quick buy.</td></tr>
     <tr><td>Wallet</td><td><span class="pill wip">Phantom untested</span></td>
       <td>One-click connect (Privy) from any page; holdings; performance: value history, cost basis, realised and unrealised PnL, ROI, events with Solscan links and coverage.</td></tr>
-    <tr><td>Simulator</td><td><span class="pill q">Decision pending</span></td>
+    <tr><td>Simulator</td><td><span class="pill done">Done</span></td>
       <td>Templates (broad market, Big Tech, lower volatility, risk parity, mirror my wallet), Monte Carlo with headline numbers and KPI tiles, 1Y–10Y horizons, Compare, swap plan to sign. Now uses the real stock's 10-year history when the token tracks it.</td></tr>
     <tr><td>Daily story, Blinks</td><td><span class="pill wip">Needs public URL</span></td>
       <td>Story with share image; asset and story Blinks with buy buttons. dial.to and X previews need the deployed site.</td></tr>
@@ -115,8 +115,8 @@
 
   <h2>Needs you</h2>
   <div class="cards">
-    <div class="card"><h3><span class="pill q">1</span> Simulator: hindsight</h3>
-      <p>With 10-year stock history, AI &amp; chips shows +59%/yr and $5.3M median. Options: <b>(a)</b> account for uncertainty in the historical average (recommended), <b>(b)</b> side-by-side scenarios, <b>(c)</b> keep as is with a clear note. No caps.</p></div>
+    <div class="card"><h3><span class="pill done">1</span> Simulator: decided</h3>
+      <p>Each asset keeps its own historical return (real stock history when it tracks, else the token's). No caps, no shrinkage, no anchoring to the S&amp;P 500.</p></div>
     <div class="card"><h3><span class="pill q">2</span> FRED key</h3>
       <p>Free at fred.stlouisfed.org, about 2 minutes. Adds CPI, jobs report and PPI to Key dates and to "Why".</p></div>
     <div class="card"><h3><span class="pill q">3</span> Phantom and a test swap</h3>
@@ -134,8 +134,8 @@
     <tr><th>Task</th><th>When</th><th>What</th></tr>
     <tr><td>README and submission kit</td><td>Now</td>
       <td>"How Coingecko is used" (endpoint list), "How Solana is used", screenshots, demo script, env var list.</td></tr>
-    <tr><td>Simulator follow-up</td><td>After decision 1</td>
-      <td>Apply the chosen approach; check Compare and the phone layout in the browser.</td></tr>
+    <tr><td>Simulator check</td><td>Now</td>
+      <td>Check Compare and the phone layout in the browser.</td></tr>
     <tr><td>Hosting rate limits</td><td>At deploy</td>
       <td>Turn on Vercel Firewall or a shared store (Upstash) so limits hold across instances.</td></tr>
     <tr><td>Post-deploy checks</td><td>After deploy</td>
