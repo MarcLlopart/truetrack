@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 import YahooFinance from "yahoo-finance2";
 
 import { getDailyPrices, getSolanaTokenizedAssets } from "./coingecko";
@@ -329,9 +329,7 @@ async function riskParity(pool: Candidate[]): Promise<Built> {
 }
 
 /** All templates, rebuilt at most hourly. */
-export async function getTemplates(): Promise<TemplatesResult> {
-  "use cache";
-  cacheLife({ stale: 3600, revalidate: 3600, expire: 86_400 });
+async function getTemplatesUncached(): Promise<TemplatesResult> {
 
   const assets = await getSolanaTokenizedAssets();
   const pool = candidates(assets);
@@ -355,3 +353,6 @@ export async function getTemplates(): Promise<TemplatesResult> {
     builtAt: new Date().toISOString(),
   };
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+export const getTemplates = cached(getTemplatesUncached, "getTemplates", 3600);

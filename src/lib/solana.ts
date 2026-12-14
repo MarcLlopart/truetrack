@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 
 /**
  * Server-only Solana JSON-RPC client. The endpoint comes from SOLANA_RPC_URL,
@@ -117,9 +117,10 @@ export async function getSolBalance(owner: string): Promise<number> {
 }
 
 /** Decimals of a mint. Cached: decimals never change. */
-export async function getMintDecimals(mint: string): Promise<number> {
-  "use cache";
-  cacheLife({ stale: 86400, revalidate: 86400, expire: 604800 });
+async function getMintDecimalsUncached(mint: string): Promise<number> {
   const result = await rpc<{ value: { decimals: number } }>("getTokenSupply", [mint]);
   return result.value.decimals;
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+export const getMintDecimals = cached(getMintDecimalsUncached, "getMintDecimals", 86400);

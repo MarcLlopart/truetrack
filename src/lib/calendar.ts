@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 import YahooFinance from "yahoo-finance2";
 
 import { alpacaConfigured, etDate, getCorporateActions, getTradingDaysBetween, toAlpacaSymbol } from "./alpaca";
@@ -454,9 +454,7 @@ export async function getCalendar(): Promise<CalendarData> {
  */
 const CALENDAR_VERSION = 3;
 
-async function buildCalendar(version: number): Promise<CalendarData> {
-  "use cache";
-  cacheLife({ stale: 900, revalidate: 3600, expire: 6 * 3600 });
+async function buildCalendarUncached(version: number): Promise<CalendarData> {
   void version;
 
   const from = addDays(todayET(), -35);
@@ -543,3 +541,6 @@ export async function getMacroEvents(opts: { from?: string; to?: string } = {}):
   const { events } = await getCalendar();
   return events.filter((e) => (e.type === "macro" || e.type === "market_holiday" || e.type === "market_half_day") && inRange(e, from, to));
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+const buildCalendar = cached(buildCalendarUncached, "buildCalendar", 3600);

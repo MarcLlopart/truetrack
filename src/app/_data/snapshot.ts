@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 
 import { getSolanaTokenizedAssets } from "@/lib/coingecko";
 import { compareToReal, getReferencePrices, type ReferencePrice } from "@/lib/reference";
@@ -97,9 +97,7 @@ export function shortName(name: string): string {
  * 5 minutes visitors still get the last snapshot (labelled with its real
  * `fetchedAt`) while a fresh one is built in the background. Gone after 1 hour.
  */
-export async function getSnapshot(): Promise<Snapshot> {
-  "use cache";
-  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+async function getSnapshotUncached(): Promise<Snapshot> {
 
   const assets = await getSolanaTokenizedAssets();
   const fetchedAt = new Date().toISOString();
@@ -224,3 +222,6 @@ export function furthestFromReal(s: Snapshot, n = 5): Row[] {
     .sort((a, b) => Math.abs(b.gapPct!) - Math.abs(a.gapPct!))
     .slice(0, n);
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+export const getSnapshot = cached(getSnapshotUncached, "getSnapshot", 300);

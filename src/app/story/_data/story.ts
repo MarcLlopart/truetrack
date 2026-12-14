@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 
 import { shortIssuer } from "@/components/ui/fmt";
 import { getSolanaTokenPools } from "@/lib/coingecko";
@@ -134,9 +134,7 @@ async function settle<T>(label: string, jobs: Promise<T | null>[], missing: stri
  * Today's story. Cached like the snapshot it is built from: after 5 minutes a
  * fresh one is built in the background, and every figure carries `fetchedAt`.
  */
-export async function getStory(): Promise<Story> {
-  "use cache";
-  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+async function getStoryUncached(): Promise<Story> {
 
   const snap = await getSnapshot();
   const missing: string[] = [];
@@ -264,3 +262,6 @@ function sessionWord(s: string): string {
 export function factText(f: Fact): string {
   return f.parts.map((p) => (typeof p === "string" ? p : p.b)).join("");
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+export const getStory = cached(getStoryUncached, "getStory", 300);

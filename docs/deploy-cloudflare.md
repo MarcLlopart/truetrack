@@ -1,32 +1,31 @@
 # Deploying truetrack to Cloudflare Workers
 
-truetrack runs on Cloudflare Workers through [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare) (OpenNext), version 1.20.19 with Next.js 16.4.6 and wrangler 4.170.0. Do not deploy publicly until the blocker below is resolved.
+truetrack runs on Cloudflare Workers through [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare) (OpenNext), version 1.20.19 with Next.js 16.4.6 and wrangler 4.170.0. It is ready to deploy; the steps are under "Commands for Marc".
 
-## Status (tested 10 Dec 2026, locally with `npm run preview` on workerd)
+## How it is set up for Workers
 
-**Works on Workers:**
-- Every API route: assets, calendar, history, sim-history, templates, explain, drift, liquidity, trades, where-to-buy, wallet holdings and history, swap order and execute, and the RPC proxy, which still rejects cross-site calls.
-- The share images (`/story/opengraph-image`, `/story/<date>/opengraph-image`, the Blink icon), all through `next/og`.
-- The Blinks (`/actions.json`, `/api/actions/*`), with `Access-Control-Allow-Origin: *` and the action headers. A POST from an unfunded wallet returns a 422 message and no transaction.
-- The external services: yahoo-finance2, Alpaca, Helius, Jupiter and CoinGecko.
-- The `"use cache"` caches, stored in R2. A first `/api/templates` call takes 7.5 s; repeats take 6 ms.
-- `/simulate` and `/wallet`.
+**Cache Components are off** (`next.config.ts`):
+- **Why:** OpenNext doesn't fully support them yet ([#1318](https://github.com/opennextjs/opennextjs-cloudflare/pull/1318)). With them on, the partially prerendered pages lost their streamed sections on Workers (React #419, [#1369](https://github.com/opennextjs/opennextjs-cloudflare/issues/1369)) and showed loading skeletons.
+- **What replaced them:** the 24 cached data functions that used `"use cache"` + `cacheLife` now go through `cached()` in `src/lib/cache.ts`. It is Next's `unstable_cache`, keyed on the function name and its arguments, with the same `revalidate` times as before. Entries are stored in OpenNext's incremental cache in R2, so they are shared by all isolates and survive restarts and deploys.
+- **How pages render:** the data pages (`/`, `/markets`, `/asset/[id]`, `/story`, `/story/[date]`, `/calendar`) render on each request and stream their `<Suspense>` sections. `/simulate` and `/wallet` are static and load their data in the browser.
+- **What was given up:** instant prerendered shells and partial prefetching on navigation, plus Next's instant-navigation checks in development. Pages now wait for their (cached) data, which is milliseconds once warm.
+- **Cached functions must return plain JSON data** (no Map, Set, Date or class instances), because results are stored as JSON. Bump `CACHE_VERSION` in `src/lib/cache.ts` when a cached function's return shape changes.
 
-**Blocker: Cache Components (`cacheComponents: true`):**
-- **The affected pages:** `/`, `/markets`, `/asset/[id]`, `/story`, `/story/[date]` and `/calendar` partially prerender a shell and stream dynamic sections into it.
-- **The failure on Workers:** those dynamic sections fail to render on the server (React error #419, one recurring error digest). Visitors get the shell with loading skeletons instead of today's movers, the story and the footer credits.
-- **Not an app bug:** `next start` on Node renders the same build without errors.
-- **Upstream:** this is OpenNext issue [#1369](https://github.com/opennextjs/opennextjs-cloudflare/issues/1369). OpenNext prints "Cache Components are not fully supported on Cloudflare yet" at build ([#1318](https://github.com/opennextjs/opennextjs-cloudflare/pull/1318)).
-- **Disabling the incremental cache** (`dangerous.disableIncrementalCache`) makes those pages return 500 instead.
+## Status (tested 14 Dec 2026 with `npm run preview` on workerd, compared with `next start`)
 
-**Ways forward (a decision for Marc):**
-1. **Wait for OpenNext support** (#1318 and #1369), then rebuild and re-test with `npm run preview`. The config here is ready. Until then, stay on Vercel.
-2. **Turn Cache Components off.** In Next 16, `"use cache"` only works with `cacheComponents`, so all 25 `"use cache"`/`cacheLife` uses in 11 files would move to `unstable_cache(fn, keys, { revalidate })` with the same lifetimes. The pages then render on each request, with no partial-prerender shell, and stream their `<Suspense>` sections as now. Data stays cached in R2.
-   - You lose instant static shells and partial prefetching on navigation; pages wait for their first data.
-   - You also lose Next's instant-navigation checks in development.
-   - Effort: about a day across the data, story and simulator files.
-   - Verified: with `cacheComponents: false` the build fails only on those `"use cache"` lines.
-3. **vinext** (Cloudflare's Next-on-Vite) has limited `"use cache"` and Cache Components support too ([announcement](https://blog.cloudflare.com/vinext-nextjs-on-vite)), so it doesn't avoid the problem.
+- **Pages:** all render fully on Workers, with no failed boundaries and every streamed section completed. Sizes match `next start` within 0.5%.
+
+  | Page | First request (empty cache) | Warm |
+  | --- | --- | --- |
+  | `/` | ~16 s (fills the shared data cache; same on `next start`) | ~20 ms |
+  | `/asset/[id]` | ~1.7 s | ~20 ms |
+  | `/markets`, `/story`, `/calendar` | ~10–30 ms | ~10–30 ms |
+
+  After a restart with the cache already in R2: `/` 0.3 s, `/asset/[id]` 0.16 s, `/api/templates` 0.04 s.
+- **API routes:** every one works (assets, calendar, history, sim-history, templates, explain, drift, liquidity, trades, where-to-buy, wallet holdings and history, swap order and execute), and the RPC proxy still rejects cross-site calls.
+- **Share images:** `/story/opengraph-image`, `/story/<date>/opengraph-image` and the Blink icon all return 200 PNG (`next/og`).
+- **Blinks:** `/actions.json` and `/api/actions/*` work with `Access-Control-Allow-Origin: *` and the action headers. An unfunded POST returns 422 and no transaction.
+- **External services:** yahoo-finance2, Alpaca, Helius, Jupiter and CoinGecko all work.
 
 ## Files
 
@@ -39,7 +38,7 @@ truetrack runs on Cloudflare Workers through [`@opennextjs/cloudflare`](https://
 
 ## Size and plan
 
-The Worker is about 6.2 MB gzipped, over the Free plan's 3 MB limit, so it needs **Workers Paid** ($5/month, 10 MB limit). R2 and Durable Objects are within that plan's included usage at this scale.
+The Worker is about 5.7 MB gzipped, over the Free plan's 3 MB limit, so it needs **Workers Paid** ($5/month, 10 MB limit). R2 and Durable Objects are within that plan's included usage at this scale.
 
 ## Environment variables
 
@@ -83,7 +82,7 @@ npm run deploy
 
 ## Commands for Marc
 
-Run these once the blocker is resolved (option 1 or 2 above). From the repo root:
+From the repo root:
 
 ```sh
 # 1. Log in to Cloudflare (opens a browser)

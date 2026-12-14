@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 import YahooFinance from "yahoo-finance2";
 
 import { getSnapshot, type Row } from "@/app/_data/snapshot";
@@ -50,9 +50,7 @@ const DAY = 86_400_000;
 const utcDay = (t: number) => Math.floor(t / DAY) * DAY;
 
 /** Split- and dividend-adjusted daily closes of a US ticker, up to `years` back. Cached for 12 hours. */
-async function stockDaily(ticker: string, years: number): Promise<{ t: number; price: number }[] | null> {
-  "use cache";
-  cacheLife({ stale: 43_200, revalidate: 43_200, expire: 172_800 });
+async function stockDailyUncached(ticker: string, years: number): Promise<{ t: number; price: number }[] | null> {
   try {
     const period1 = new Date(Date.now() - years * 365.25 * DAY);
     const chart = (await yahoo.chart(ticker, { period1, interval: "1d" }, { validateResult: false })) as {
@@ -177,3 +175,6 @@ export async function getSimHistories(ids: string[], mode: "auto" | "token", tok
   }
   return out;
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+const stockDaily = cached(stockDailyUncached, "stockDaily", 43_200);

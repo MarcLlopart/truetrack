@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 
 import { USDC_MINT } from "./addresses";
 import { getCoinMarket, getDailyPrices, getSolanaRwaTokens, getSolanaTokenizedAssets } from "./coingecko";
@@ -329,9 +329,7 @@ function priceOn(map: Map<string, number> | undefined, ms: number): number | nul
 
 const zeroCounts = (): Record<EventKind, number> => ({ buy: 0, sell: 0, transfer_in: 0, transfer_out: 0, swap_in: 0, swap_out: 0 });
 
-export async function getWalletHistory(owner: string): Promise<WalletHistory> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+async function getWalletHistoryUncached(owner: string): Promise<WalletHistory> {
 
   // Listed assets: the RWA index (all Solana tokens of stock/ETF RWAs), joined with live prices.
   const [{ tokens: index }, assets, balances] = await Promise.all([
@@ -640,3 +638,6 @@ const round9 = (x: number) => Math.round(x * 1e9) / 1e9;
 function fmtQty(q: number): string {
   return q.toLocaleString("en-US", { maximumFractionDigits: 6 });
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+export const getWalletHistory = cached(getWalletHistoryUncached, "getWalletHistory", 300);

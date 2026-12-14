@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const body = await getWalletHistory(owner);
     return Response.json(body, { headers: { "cache-control": "private, max-age=60" } });
   } catch (error) {
-    // Errors from inside "use cache" lose their class in production builds; log and answer generically.
+    // Log the cause and answer generically (no upstream details to the client).
     console.error("GET /api/wallet/history failed:", error instanceof Error ? error.message : error);
     return Response.json(
       { error: "Could not rebuild this wallet's history right now. Try again shortly." },

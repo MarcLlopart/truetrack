@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 import YahooFinance from "yahoo-finance2";
 
 import { getSnapshot, type Group, type Row } from "@/app/_data/snapshot";
@@ -148,9 +148,7 @@ const SESSION_GAP_PP = 2;
 const yahoo = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
 
 /** Yahoo Finance sector of a stock (null for ETFs and unknowns). Cached for a day. */
-async function sectorOf(ticker: string): Promise<string | null> {
-  "use cache";
-  cacheLife({ stale: 86_400, revalidate: 86_400, expire: 604_800 });
+async function sectorOfUncached(ticker: string): Promise<string | null> {
   try {
     const r = (await yahoo.quoteSummary(ticker, { modules: ["assetProfile"] }, { validateResult: false })) as {
       assetProfile?: { sector?: string };
@@ -251,9 +249,7 @@ function findGroup(groups: Group[], rwaId: string): Group | undefined {
 }
 
 /** Explanation for one underlying (CoinGecko RWA id). Null when it isn't listed. Cached for 5 minutes. */
-export async function explainMover(rwaId: string): Promise<Explanation | null> {
-  "use cache";
-  cacheLife({ stale: 120, revalidate: 300, expire: 1800 });
+async function explainMoverUncached(rwaId: string): Promise<Explanation | null> {
 
   const snap = await getSnapshot();
   const group = findGroup(snap.groups, rwaId);
@@ -576,3 +572,7 @@ export async function explainMover(rwaId: string): Promise<Explanation | null> {
     builtAt: new Date().toISOString(),
   };
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+const sectorOf = cached(sectorOfUncached, "sectorOf", 86_400);
+export const explainMover = cached(explainMoverUncached, "explainMover", 300);

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 
 import { basisDiffers, mapToReference, referenceForRwa, type ReferenceMapping } from "./reference";
 import { getSolanaRwaIndex, type SolanaRwaIndex } from "./rwa-index";
@@ -112,9 +112,7 @@ export interface CoinMarket {
 }
 
 /** Map of Coingecko coin id to Solana mint address, for every coin listed on Solana. */
-export async function getSolanaMints(): Promise<Record<string, string>> {
-  "use cache";
-  cacheLife(COIN_LIST_CACHE);
+async function getSolanaMintsUncached(): Promise<Record<string, string>> {
 
   const coins = await cgFetch<CoinListEntry[]>("/coins/list", { include_platform: true });
   const mints: Record<string, string> = {};
@@ -129,9 +127,7 @@ export async function getSolanaMints(): Promise<Record<string, string>> {
  * One page of /coins/markets (USD) for a category. Cached per page so a failed
  * request mid-pagination doesn't throw away the pages already fetched.
  */
-async function getCategoryMarketsPage(category: string, page: number): Promise<CoinMarket[]> {
-  "use cache";
-  cacheLife(MARKETS_CACHE);
+async function getCategoryMarketsPageUncached(category: string, page: number): Promise<CoinMarket[]> {
 
   return cgFetch<CoinMarket[]>("/coins/markets", {
     vs_currency: "usd",
@@ -211,9 +207,7 @@ export interface RwaDetail {
 }
 
 /** One page of /rwas/markets for an asset type. */
-async function getRwaMarketsPage(assetType: AssetKind, page: number): Promise<RwaMarket[]> {
-  "use cache";
-  cacheLife(MARKETS_CACHE);
+async function getRwaMarketsPageUncached(assetType: AssetKind, page: number): Promise<RwaMarket[]> {
 
   return cgFetch<RwaMarket[]>("/rwas/markets", {
     vs_currency: "usd",
@@ -235,9 +229,8 @@ export async function getRwaMarkets(assetType: AssetKind): Promise<RwaMarket[]> 
 }
 
 /**
- * Run a Coingecko call, turning HTTP 404 into null. Errors thrown inside a
- * "use cache" function lose their class and message in production builds, so
- * callers can only tell "not found" apart if it is returned, not thrown.
+ * Run a Coingecko call, turning HTTP 404 into null. Returning null (not
+ * throwing) lets the cache keep "not found" answers too: errors are never cached.
  */
 async function orNotFound<T>(call: Promise<T>): Promise<T | null> {
   try {
@@ -249,9 +242,7 @@ async function orNotFound<T>(call: Promise<T>): Promise<T | null> {
 }
 
 /** One RWA with its tokens (mints per chain, issuer); null when Coingecko has no such RWA. */
-export async function getRwa(id: string): Promise<RwaDetail | null> {
-  "use cache";
-  cacheLife(RWA_DETAIL_CACHE);
+async function getRwaUncached(id: string): Promise<RwaDetail | null> {
 
   const detail = await orNotFound(cgFetch<RwaDetail>(`/rwas/${encodeURIComponent(id)}`, { tokens: true }));
   if (!detail) return null;
@@ -282,9 +273,7 @@ export interface RwaChart {
  * underlying's spot price). `interval: "hourly"` works for up to 100 days;
  * stock and ETF history starts on 1 July 2025. Null when Coingecko has no such RWA.
  */
-export async function getRwaChart(id: string, days: number, interval?: "hourly" | "daily"): Promise<RwaChart | null> {
-  "use cache";
-  cacheLife(CHART_CACHE);
+async function getRwaChartUncached(id: string, days: number, interval?: "hourly" | "daily"): Promise<RwaChart | null> {
 
   const raw = await orNotFound(cgFetch<{
     tokenized_prices?: [number, number][];
@@ -315,9 +304,7 @@ export async function getSolanaRwaTokens(): Promise<SolanaRwaIndex> {
 }
 
 /** /coins/markets (USD) for up to 250 coin ids. */
-async function getCoinMarketsByIds(ids: string[]): Promise<CoinMarket[]> {
-  "use cache";
-  cacheLife(MARKETS_CACHE);
+async function getCoinMarketsByIdsUncached(ids: string[]): Promise<CoinMarket[]> {
 
   return cgFetch<CoinMarket[]>("/coins/markets", {
     vs_currency: "usd",
@@ -478,9 +465,7 @@ export interface RwaTicker {
 }
 
 /** Every CEX and DEX market for every token of an RWA, with ±2% depth. Null when no such RWA. */
-export async function getRwaTickers(id: string): Promise<RwaTicker[] | null> {
-  "use cache";
-  cacheLife(LIVE_CACHE);
+async function getRwaTickersUncached(id: string): Promise<RwaTicker[] | null> {
 
   const rows: RwaTicker[] = [];
   for (let page = 1; page <= 10; page++) {
@@ -544,9 +529,7 @@ interface OnchainPool {
 }
 
 /** Top Solana pools for a mint (up to 20, by liquidity). Empty when the token has none. */
-export async function getSolanaTokenPools(mint: string): Promise<SolanaPool[]> {
-  "use cache";
-  cacheLife(LIVE_CACHE);
+async function getSolanaTokenPoolsUncached(mint: string): Promise<SolanaPool[]> {
 
   const res = await orNotFound(
     cgFetch<{ data?: OnchainPool[] }>(`/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/pools`),
@@ -602,9 +585,7 @@ interface OnchainTrade {
 }
 
 /** Latest trades (up to 300, past 24 hours) of a mint across Solana pools, newest first. */
-export async function getSolanaTokenTrades(mint: string): Promise<SolanaTrade[]> {
-  "use cache";
-  cacheLife(LIVE_CACHE);
+async function getSolanaTokenTradesUncached(mint: string): Promise<SolanaTrade[]> {
 
   const res = await orNotFound(
     cgFetch<{ data?: OnchainTrade[] }>(`/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/trades`),
@@ -664,9 +645,7 @@ const QUOTE_MINTS = [
  * Places that trade a coin, from Coingecko /coins/{id}/tickers, keeping only
  * tickers with a trade URL that are neither stale nor flagged as anomalies.
  */
-export async function getCoinVenues(coinId: string, mint: string): Promise<Venue[]> {
-  "use cache";
-  cacheLife({ stale: 600, revalidate: 600, expire: 3600 });
+async function getCoinVenuesUncached(coinId: string, mint: string): Promise<Venue[]> {
 
   const data = await cgFetch<{ tickers: RawTicker[] }>(`/coins/${encodeURIComponent(coinId)}/tickers`, {
     order: "volume_desc",
@@ -720,11 +699,9 @@ const DAY_MS = 86_400_000;
  * Daily USD closes from Coingecko /coins/{id}/market_chart (interval=daily).
  * Coingecko stamps daily points at 00:00 UTC and appends a live "now" point,
  * which we drop so every step is one whole day. Null when Coingecko has no
- * such coin (returned, not thrown: errors lose their class inside "use cache").
+ * such coin (returned, not thrown, so "not found" is cached like any other answer).
  */
-export async function getDailyPrices(coinId: string, days: number): Promise<DailyPrice[] | null> {
-  "use cache";
-  cacheLife({ stale: 3600, revalidate: 3600, expire: 86400 });
+async function getDailyPricesUncached(coinId: string, days: number): Promise<DailyPrice[] | null> {
 
   const data = await orNotFound(
     cgFetch<{ prices: [number, number][] }>(`/coins/${encodeURIComponent(coinId)}/market_chart`, {
@@ -760,9 +737,7 @@ export interface CoinMarketSnapshot {
  * Price, logo and 24h change for one coin, from /coins/markets?ids=<id> (one
  * call). Cached for a minute. Null when Coingecko doesn't know the id.
  */
-export async function getCoinMarket(coinId: string): Promise<CoinMarketSnapshot | null> {
-  "use cache";
-  cacheLife({ stale: 60, revalidate: 60, expire: 600 });
+async function getCoinMarketUncached(coinId: string): Promise<CoinMarketSnapshot | null> {
 
   const rows = await cgFetch<
     {
@@ -789,3 +764,17 @@ export async function getCoinMarket(coinId: string): Promise<CoinMarketSnapshot 
     lastUpdated: row.last_updated ?? null,
   };
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+export const getSolanaMints = cached(getSolanaMintsUncached, "getSolanaMints", COIN_LIST_CACHE.revalidate);
+const getCategoryMarketsPage = cached(getCategoryMarketsPageUncached, "getCategoryMarketsPage", MARKETS_CACHE.revalidate);
+const getRwaMarketsPage = cached(getRwaMarketsPageUncached, "getRwaMarketsPage", MARKETS_CACHE.revalidate);
+export const getRwa = cached(getRwaUncached, "getRwa", RWA_DETAIL_CACHE.revalidate);
+export const getRwaChart = cached(getRwaChartUncached, "getRwaChart", CHART_CACHE.revalidate);
+const getCoinMarketsByIds = cached(getCoinMarketsByIdsUncached, "getCoinMarketsByIds", MARKETS_CACHE.revalidate);
+export const getRwaTickers = cached(getRwaTickersUncached, "getRwaTickers", LIVE_CACHE.revalidate);
+export const getSolanaTokenPools = cached(getSolanaTokenPoolsUncached, "getSolanaTokenPools", LIVE_CACHE.revalidate);
+export const getSolanaTokenTrades = cached(getSolanaTokenTradesUncached, "getSolanaTokenTrades", LIVE_CACHE.revalidate);
+export const getCoinVenues = cached(getCoinVenuesUncached, "getCoinVenues", 600);
+export const getDailyPrices = cached(getDailyPricesUncached, "getDailyPrices", 3600);
+export const getCoinMarket = cached(getCoinMarketUncached, "getCoinMarket", 60);

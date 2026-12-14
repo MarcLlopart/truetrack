@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cacheLife } from "next/cache";
+import { cached } from "@/lib/cache";
 
 /**
  * Recent headlines for a US ticker from Alpaca's News API (Benzinga and other
@@ -35,9 +35,7 @@ interface RawNews {
 }
 
 /** Headlines tagged with `symbol` (Alpaca form, e.g. "BRK.B") in the last `hours`, newest first. */
-export async function getHeadlines(symbol: string, hours = 48, limit = 10): Promise<Headline[] | null> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 300, expire: 1800 });
+async function getHeadlinesUncached(symbol: string, hours = 48, limit = 10): Promise<Headline[] | null> {
 
   const id = process.env.ALPACA_API_KEY_ID?.trim();
   const secret = process.env.ALPACA_API_SECRET_KEY?.trim();
@@ -74,3 +72,6 @@ export async function getHeadlines(symbol: string, hours = 48, limit = 10): Prom
     return null;
   }
 }
+
+// Cached entry points (unstable_cache; see src/lib/cache.ts).
+export const getHeadlines = cached(getHeadlinesUncached, "getHeadlines", 300);
