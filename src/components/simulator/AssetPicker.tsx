@@ -7,12 +7,15 @@ import type { TokenizedAsset } from "@/lib/types";
 import { displayName, shortIssuer, usd, usdCompact } from "../ui/fmt";
 import { TokenLogo } from "../ui/TokenLogo";
 import { Change } from "../ui/truth";
+import { addAsset, available, rebalance, shownWeights } from "./allocation";
+import { WeightControl } from "./WeightControl";
 import { WhereToBuy } from "../WhereToBuy";
 
 export interface Pick {
   asset: TokenizedAsset;
-  /** Share of the portfolio, 0..1. Picks always sum to 1 (or are all 0). */
+  /** Share of the portfolio, 0..1. Non-empty portfolios sum to 1. */
   weight: number;
+  locked?: boolean;
 }
 
 export const MAX_ASSETS = 10;
@@ -75,27 +78,13 @@ function groupStocks(assets: TokenizedAsset[]): Stock[] {
   });
 }
 
-/** Equal shares, summing to 1. */
-const equalize = (picks: Pick[]): Pick[] => picks.map((p) => ({ ...p, weight: picks.length ? 1 / picks.length : 0 }));
-
-/** Set pick i to `share` and scale the others so the total stays 1. */
-function setShare(picks: Pick[], i: number, share: number): Pick[] {
-  const s = Math.min(1, Math.max(0, share));
-  const others = picks.reduce((sum, p, j) => (j === i ? sum : sum + p.weight), 0);
-  const n = picks.length - 1;
-  return picks.map((p, j) => {
-    if (j === i) return { ...p, weight: s };
-    if (n === 0) return p;
-    return { ...p, weight: others > 0 ? (p.weight / others) * (1 - s) : (1 - s) / n };
-  });
-}
-
 export function AssetPicker({
   assets,
   assetsAt = null,
   error,
   onRetry,
   picks,
+  initial,
   onChange,
 }: {
   assets: TokenizedAsset[] | null;
@@ -105,8 +94,10 @@ export function AssetPicker({
   /** Reloads the asset list after a failure. */
   onRetry?: () => void;
   picks: Pick[];
+  initial: number;
   onChange: (picks: Pick[]) => void;
 }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>("liquid");
   const [limit, setLimit] = useState(PAGE);
@@ -155,18 +146,21 @@ export function AssetPicker({
     return sorted.sort(liquidFirst);
   }, [stocks, query, view]);
 
+  const units = shownWeights(picks);
+  const unlocked = picks.filter(p => !p.locked).length;
+  const hasLocks = unlocked < picks.length;
+  const freeUnits = available(picks);
   const add = (s: Stock) => {
-    if (full || pickedKeys.has(s.key)) return;
-    const n = picks.length;
-    const scaled = picks.map((p) => ({ ...p, weight: p.weight * (n / (n + 1)) }));
-    onChange([...scaled, { asset: s.lead, weight: n === 0 ? 1 : 1 / (n + 1) }]);
+    if (!full && freeUnits && !pickedKeys.has(s.key)) onChange(addAsset(picks, s.lead));
   };
-  const remove = (i: number) => {
-    const rest = picks.filter((_, j) => j !== i);
-    const total = rest.reduce((s, p) => s + p.weight, 0);
-    onChange(rest.map((p) => ({ ...p, weight: total > 0 ? p.weight / total : 1 / rest.length })));
+  const remove = (i: number) => onChange(rebalance(picks.filter((_, j) => j !== i)));
+  const applyPreset = (stocksIn: Stock[]) =>
+    onChange(rebalance(stocksIn.slice(0, MAX_ASSETS).map(s => ({ asset: s.lead, weight: 1 }))));
+  const toggleLock = (index: number) => {
+    onChange(picks.map((p, i) => ({
+      ...p, locked: i === index ? !p.locked : p.locked, weight: units[i] / 10000,
+    })));
   };
-  const applyPreset = (stocksIn: Stock[]) => onChange(equalize(stocksIn.slice(0, MAX_ASSETS).map((s) => ({ asset: s.lead, weight: 1 }))));
   const swapToken = (i: number, id: string) => {
     const stock = stocks.find((s) => s.key === (picks[i].asset.rwaId ?? picks[i].asset.id));
     const token = stock?.tokens.find((t) => t.id === id);
@@ -219,9 +213,14 @@ export function AssetPicker({
             Your portfolio <span className="muted small">{picks.length}/{MAX_ASSETS}</span>
           </h3>
           <span className="spacer" />
-          {picks.length > 1 ? (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(equalize(picks))}>
-              Equal weights
+          {hasLocks && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(picks.map(p => ({ ...p, locked: false })))}>
+              Unlock all
+            </button>
+          )}
+          {unlocked > 1 ? (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(rebalance(picks, undefined, true))}>
+              {hasLocks ? "Equal unlocked" : "Equal weights"}
             </button>
           ) : null}
           {picks.length ? (
@@ -233,7 +232,7 @@ export function AssetPicker({
 
         {picks.length ? (
           <>
-            <div className="alloc-bar" role="img" aria-label={picks.map((p) => `${p.asset.symbol} ${Math.round(p.weight * 100)}%`).join(", ")}>
+            <div className="alloc-bar" role="img" aria-label={picks.map((p, i) => `${p.asset.symbol} ${units[i] / 100}%`).join(", ")}>
               {picks.map((p, i) =>
                 p.weight > 0 ? (
                   <span key={p.asset.id} style={{ flex: p.weight, background: slotColor(i), color: slotInk(i) }}>
@@ -242,29 +241,60 @@ export function AssetPicker({
                 ) : null,
               )}
             </div>
+            <div className="small ink2" aria-live="polite">
+              {picks.length === 1 ? "Add another asset to split your investment."
+                : !freeUnits ? "100% locked. Unlock a weight to make changes."
+                : hasLocks ? `${(10000 - freeUnits) / 100}% locked · ${freeUnits / 100}% ${unlocked === 1 ? "goes to the last asset. Unlock another to adjust." : "shared by unlocked assets."}`
+                : "Type a percentage or drag the slider. Lock a weight to keep it fixed."}
+            </div>
+            <div className="alloc-total small ink2">
+              <span>Starting amount</span>
+              <b className="num">{usd(initial)} · 100%</b>
+            </div>
             <ul className="alloc-list">
               {picks.map((p, i) => {
                 const stock = stocks.find((s) => s.key === (p.asset.rwaId ?? p.asset.id));
-                const share = Math.round(p.weight * 100);
+                const key = p.asset.rwaId ?? p.asset.id;
+                const open = expanded === key;
+                const remainder = !p.locked && unlocked === 1 && hasLocks;
                 return (
                   <li key={p.asset.id}>
-                    <span className="sw" style={{ background: slotColor(i) }} aria-hidden />
-                    <TokenLogo src={p.asset.image} label={p.asset.ticker ?? p.asset.symbol} size={32} />
                     <div className="alloc-main">
                       <div className="alloc-top">
-                        <b>{stock?.name ?? displayName(p.asset.name)}</b>
-                        <span className="num alloc-share">{share}%</span>
+                        <span className="sw" style={{ background: slotColor(i) }} aria-hidden />
+                        <TokenLogo src={p.asset.image} label={p.asset.ticker ?? p.asset.symbol} size={28} />
+                        <button type="button" className="btn alloc-name" aria-expanded={open}
+                          aria-label={`${stock?.name ?? p.asset.name} · ${p.asset.symbol} token details`}
+                          onClick={() => setExpanded(open ? null : key)}>
+                          <b>{stock?.name ?? displayName(p.asset.name)} {open ? "▴" : "▾"}</b>
+                          <span className="small muted num">{p.asset.symbol} · {usd(initial * p.weight)}</span>
+                        </button>
+                        {picks.length > 1 && (remainder ? (
+                          <span className="small ink2">Remainder</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm weight-lock"
+                            aria-pressed={!!p.locked}
+                            aria-label={`Lock ${p.asset.symbol} weight`}
+                            title={`${p.locked ? "Unlock" : "Lock"} ${p.asset.symbol} weight`}
+                            onClick={() => toggleLock(i)}
+                          >
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                              fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                              <rect x="4" y="10" width="16" height="12" rx="3" />
+                              <path d={p.locked ? "M7 10V7a5 5 0 0 1 10 0v3" : "M7 10V7a5 5 0 0 1 9.8-1.4"} />
+                              <path d="M12 15v2" />
+                            </svg>
+                          </button>
+                        ))}
+                        <button type="button" className="btn btn-ghost btn-sm alloc-remove" disabled={remainder}
+                          aria-label={`Remove ${p.asset.symbol}`} onClick={() => remove(i)}>✕</button>
                       </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={1}
-                        value={share}
-                        aria-label={`Share of ${p.asset.symbol}`}
-                        onChange={(e) => onChange(setShare(picks, i, Number(e.target.value) / 100))}
-                      />
-                      <div className="alloc-meta small">
+                      {picks.length > 1 ? (
+                        <WeightControl picks={picks} index={i} units={units[i]} onChange={onChange} />
+                      ) : <b className="num">100%</b>}
+                      {open && <div className="alloc-meta small">
                         {stock && stock.tokens.length > 1 ? (
                           <label>
                             Token{" "}
@@ -282,11 +312,8 @@ export function AssetPicker({
                           </span>
                         )}
                         <WhereToBuy asset={p.asset} limit={4} />
-                      </div>
+                      </div>}
                     </div>
-                    <button type="button" className="btn btn-ghost btn-sm alloc-remove" aria-label={`Remove ${p.asset.symbol}`} onClick={() => remove(i)}>
-                      ✕
-                    </button>
                   </li>
                 );
               })}
@@ -375,7 +402,7 @@ export function AssetPicker({
                 <button
                   type="button"
                   className={`btn btn-sm ${picked ? "btn-ghost" : "btn-primary"}`}
-                  disabled={picked || full}
+                  disabled={picked || full || !freeUnits}
                   onClick={() => add(s)}
                   aria-label={picked ? `${s.name} added` : `Add ${s.name}`}
                   style={{ minWidth: 64 }}

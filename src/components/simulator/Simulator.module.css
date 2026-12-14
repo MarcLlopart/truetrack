@@ -65,3 +65,9 @@
   border-radius: 999px;
   white-space: nowrap;
 }
+
+@media (max-height: 580px) {
+  .bar {
+    position: static;
+  }
+}

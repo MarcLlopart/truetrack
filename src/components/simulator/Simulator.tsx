@@ -18,6 +18,7 @@ import { getJson, isoDate, pct, usd } from "../format";
 import { ConnectWallet } from "../wallet/ConnectWallet";
 import { useWallet } from "../wallet/wallet-context";
 import { AssetPicker, MAX_ASSETS, slotColor, type Pick } from "./AssetPicker";
+import { addAsset, available } from "./allocation";
 import { CompareChart } from "./CompareChart";
 import { CompareKpiCells, SimKpis } from "./SimKpis";
 import { monthLabel, ProjectionChart } from "./FanChart";
@@ -118,18 +119,14 @@ export function Simulator() {
           if (existing && existing.asset.id !== toAdd.id) {
             // Same stock from another issuer: switch to the issuer the visitor came from, keeping the weight.
             updated = { ...target, picks: target.picks.map((k) => (k === existing ? { ...k, asset: toAdd } : k)) };
-          } else if (!existing && target.picks.length < MAX_ASSETS) {
-            // Give the new asset an equal share and scale the saved weights down, keeping their proportions.
-            const share = 1 / (target.picks.length + 1);
-            const total = target.picks.reduce((a, k) => a + k.weight, 0);
-            const scaled = target.picks.map((k) => ({ ...k, weight: total > 0 ? (k.weight / total) * (1 - share) : share }));
-            updated = { ...target, picks: [...scaled, { asset: toAdd, weight: share }] };
+          } else if (!existing && target.picks.length < MAX_ASSETS && available(target.picks) > 0) {
+            updated = { ...target, picks: addAsset(target.picks, toAdd) };
           }
           if (updated) {
             const next = updated;
             restoredPlans = base.map((p, i) => (i === activeIdx ? next : p));
           } else if (!existing && base.length < MAX_PLANS) {
-            // The active portfolio is full: start a new one with this asset, leaving saved ones as they were.
+            // The active portfolio is full or fully locked: start a new one with this asset, leaving saved ones as they were.
             const fresh = { ...newPlan(base, target), picks: [{ asset: toAdd, weight: 1 }] };
             restoredPlans = [...base, fresh];
             activeIdx = restoredPlans.length - 1;
@@ -301,7 +298,7 @@ export function Simulator() {
           }
         />
 
-        <AssetPicker assets={assets} assetsAt={assetsAt} error={assetsError} onRetry={retryAssets} picks={plan.picks} onChange={(picks) => update({ picks })} />
+        <AssetPicker key={plan.id} initial={plan.initial} assets={assets} assetsAt={assetsAt} error={assetsError} onRetry={retryAssets} picks={plan.picks} onChange={(picks) => update({ picks })} />
       </section>
 
       <details

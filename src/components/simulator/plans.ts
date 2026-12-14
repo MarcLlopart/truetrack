@@ -1,6 +1,7 @@
 import type { DriftMode } from "@/lib/montecarlo";
 import type { TokenizedAsset } from "@/lib/types";
 
+import { rebalance } from "./allocation";
 import type { Pick } from "./AssetPicker";
 
 /** One portfolio to simulate: its assets, and the money going in. */
@@ -55,7 +56,7 @@ export function newPlan(existing: Plan[], from?: { initial: number; monthly: num
 const KEY = "truetrack:simulator:v1";
 
 interface Stored {
-  plans: { id: string; slot: number; name: string; initial: number; monthly: number; holdings: { id: string; weight: number }[] }[];
+  plans: { id: string; slot: number; name: string; initial: number; monthly: number; holdings: { id: string; weight: number; locked?: boolean }[] }[];
   active: number;
   settings: Settings;
   settingsVersion?: number;
@@ -74,13 +75,14 @@ export function loadPlans(assets: TokenizedAsset[]): { plans: Plan[]; active: nu
     const plans = (Array.isArray(stored.plans) ? stored.plans : []).slice(0, MAX_PLANS).map((p, i) => {
       const picks = (Array.isArray(p.holdings) ? p.holdings : []).flatMap((h) => {
         const asset = byId.get(h.id);
-        return asset ? [{ asset, weight: num(h.weight, 0, 1, 0) }] : [];
+        return asset ? [{ asset, weight: num(h.weight, 0, 1, 0), locked: h.locked === true }] : [];
       });
       return {
         id: typeof p.id === "string" ? p.id : `p${i}`,
         slot: i,
         name: typeof p.name === "string" && p.name.trim() ? p.name.slice(0, 40) : `Portfolio ${i + 1}`,
-        picks,
+        picks: Math.abs(picks.reduce((sum, k) => sum + k.weight, 0) - 1) > 1e-9 || picks.every(k => k.locked)
+          ? rebalance(picks) : picks,
         initial: num(p.initial, 0, 1e9, 1000),
         monthly: num(p.monthly, 0, 1e7, 0),
       };
@@ -116,7 +118,7 @@ export function savePlans(plans: Plan[], active: number, settings: Settings): vo
       name: p.name,
       initial: p.initial,
       monthly: p.monthly,
-      holdings: p.picks.map((k) => ({ id: k.asset.id, weight: k.weight })),
+      holdings: p.picks.map((k) => ({ id: k.asset.id, weight: k.weight, locked: k.locked })),
     })),
     active,
     settings,

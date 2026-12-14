@@ -1130,6 +1130,7 @@ a.list-row:hover {
   margin-top: 12px;
 }
 .picker-head {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1177,31 +1178,139 @@ a.list-row:hover {
   border-top: 1px solid var(--line);
 }
 .alloc-list .sw {
-  flex: 0 0 10px;
-  width: 10px;
-  height: 32px;
+  flex: 0 0 5px;
+  height: 28px;
   border-radius: 3px;
 }
-.alloc-main {
+.alloc-main,
+.alloc-name {
   flex: 1;
   min-width: 0;
 }
+.alloc-top,
+.weight-controls,
+.weight-stepper,
+.weight-stepper label {
+  display: flex;
+  align-items: center;
+}
 .alloc-top {
+  gap: 7px;
+}
+.alloc-total {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.alloc-top b {
+.alloc-top .btn.alloc-name {
+  display: block;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 2px 0;
+  border-radius: 4px;
+}
+.alloc-name:hover b {
+  color: var(--accent);
+}
+.alloc-name span {
+  font-weight: 400;
+}
+.alloc-name > * {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.alloc-share {
-  font-weight: 650;
+.alloc-top .btn {
+  padding: 6px 9px;
+  min-height: 40px;
 }
-.alloc-main input[type="range"] {
-  width: 100%;
-  margin: 6px 0 2px;
+.weight-lock {
+  min-width: 40px;
+  color: var(--ink2);
+  background: var(--surface2);
+}
+.weight-lock[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+  background: transparent;
+}
+.weight-controls {
+  margin: 6px 0;
+  gap: 12px;
+  scroll-margin-block: 110px 180px;
+}
+.weight-controls input[type="range"] {
+  min-width: 0;
+  flex: 1;
+  height: 40px;
+  margin: 0;
+  cursor: pointer;
+}
+.weight-controls input[type="range"]:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.weight-stepper {
+  border-radius: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+}
+.weight-stepper .btn {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  font-size: 19px;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 10px;
+}
+.weight-stepper .btn:enabled:hover {
+  background: var(--line);
+}
+.weight-stepper .btn:disabled, .alloc-remove:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.weight-stepper label {
+  border-radius: 8px;
+  padding-right: 5px;
+  background: var(--surface);
+}
+.weight-stepper label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.plain-ui .weight-stepper label input[type="text"]:not([type="range"]) {
+  width: 59px;
+  min-height: 34px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  background: transparent;
+  text-align: right;
+  padding: 4px 2px;
+  border: none;
+}
+.alloc-meta label {
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.alloc-meta select {
+  min-width: 0;
+}
+@media (max-width: 370px) {
+  .weight-controls {
+    flex-direction: column-reverse;
+    gap: 0;
+  }
+  .weight-controls input[type="range"] {
+    flex: none;
+    width: 100%;
+  }
 }
 .alloc-meta {
   display: flex;
@@ -1310,7 +1419,7 @@ a.list-row:hover {
     grid-row: 1;
     position: sticky;
     top: calc(var(--topbar-h) + 12px);
-    max-height: calc(100vh - var(--topbar-h) - 24px);
+    max-height: max(360px, calc(100vh - var(--topbar-h) - 112px));
     overflow-y: auto;
   }
   .picker-grid .picker-browse {
