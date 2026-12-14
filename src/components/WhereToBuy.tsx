@@ -26,7 +26,7 @@ export function WhereToBuy({ asset, limit = 6 }: Props) {
       const q = new URLSearchParams({ id: asset.id, mint: asset.mint, symbol: asset.symbol, issuer: asset.issuer ?? "" });
       setData(await getJson<WhereToBuyResponse>(`/api/where-to-buy?${q}`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load venues.");
+      setError(e instanceof Error ? e.message : "Could not load trading options.");
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ export function WhereToBuy({ asset, limit = 6 }: Props) {
   return (
     <details onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
       <summary>Where to buy {asset.symbol}</summary>
-      {loading ? <p>Loading venues…</p> : null}
+      {loading ? <p>Loading trading options…</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {data ? (
         <div>
@@ -63,7 +63,7 @@ export function WhereToBuy({ asset, limit = 6 }: Props) {
 
           <VenueTable title="Solana DEX pools" venues={dex} />
           <VenueTable title="Exchanges" venues={cex} />
-          {dex.length === 0 && cex.length === 0 ? <p>Coingecko lists no active venues with trade links.</p> : null}
+          {dex.length === 0 && cex.length === 0 ? <p>CoinGecko has no active trading links for this token.</p> : null}
 
           <p>
             Venues, prices and 24h volume from{" "}
@@ -74,7 +74,7 @@ export function WhereToBuy({ asset, limit = 6 }: Props) {
             <a href={data.solscanUrl} target="_blank" rel="noopener noreferrer">
               {asset.mint}
             </a>
-            . Venue availability depends on your country; links are not recommendations.
+            . Availability varies by country. These links are not recommendations.
           </p>
         </div>
       ) : null}

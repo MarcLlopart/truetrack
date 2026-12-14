@@ -71,8 +71,7 @@ export function StoryView({ story }: { story: Story }) {
         <StoryCard story={story} />
         <ShareButtons path={path} text={shareText} imagePath="/story/opengraph-image" />
         <p className="muted small" style={{ marginTop: 10 }}>
-          Every line is built from the numbers below; nothing here is news or a forecast. Moves are 24h changes of
-          the tokens on Solana unless stated.
+          Unless stated otherwise, changes are for Solana token prices over the past 24 hours.
         </p>
       </div>
 
@@ -114,7 +113,7 @@ export function StoryView({ story }: { story: Story }) {
                     <b>{c.name}</b>{" "}
                     <span className="muted small">
                       since {utcTime(c.closeAt)}
-                      {c.gapNowPct != null ? ` · ${signedPct(c.gapNowPct)} vs real (${c.nowSession === "pre" ? "pre-market" : "after hours"})` : ""}
+                      {c.gapNowPct != null ? ` · ${signedPct(c.gapNowPct)} vs share price (${c.nowSession === "pre" ? "pre-market" : "after hours"})` : ""}
                     </span>
                   </span>
                   <Change pct={c.movePct} chip />
@@ -125,13 +124,13 @@ export function StoryView({ story }: { story: Story }) {
             <p className="ink2 small" style={{ marginTop: 6 }}>
               {story.missing.includes("closed-market")
                 ? "Hourly prices are unavailable right now."
-                : "The US market is in its regular session, so there is no closed-market move to report."}
+                : "The US market is open. Check back after the close."}
             </p>
           )}
         </div>
 
         <div className="card card-pad">
-          <h2 style={{ fontSize: 16 }}>Furthest from the real price</h2>
+          <h2 style={{ fontSize: 16 }}>Largest price gaps</h2>
           {story.furthest.length ? (
             story.furthest.map((r) => (
               <Link key={r.id} href={`/asset/${r.id}`} className={styles.row}>
@@ -143,13 +142,12 @@ export function StoryView({ story }: { story: Story }) {
             ))
           ) : (
             <p className="ink2 small" style={{ marginTop: 6 }}>
-              Real stock prices are unavailable right now, so no gaps are shown.
+              We need share prices to calculate gaps. They’re unavailable right now.
             </p>
           )}
           {story.basisDiffers ? (
             <p className="muted small" style={{ marginTop: 8 }}>
-              {story.basisDiffers} liquid {story.basisDiffers === 1 ? "token is" : "tokens are"} priced on a different
-              basis from one share (for example after a split), so no gap is shown for them.
+              We couldn’t compare {story.basisDiffers} {story.basisDiffers === 1 ? "token" : "tokens"} directly with the price of one share, so we left them out.
             </p>
           ) : null}
         </div>

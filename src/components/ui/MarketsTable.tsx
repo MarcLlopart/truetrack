@@ -30,7 +30,7 @@ const PAGE = 50;
 const SORTS: { id: Sort; label: string }[] = [
   { id: "volume", label: "Volume" },
   { id: "change", label: "Biggest move" },
-  { id: "gap", label: "Furthest from real" },
+  { id: "gap", label: "Largest price gap" },
   { id: "marketCap", label: "Market cap" },
 ];
 
@@ -117,7 +117,7 @@ export function MarketsTable({ rows }: { rows: MarketRow[] }) {
             Volume 24h
           </span>
           <span className="col" style={{ width: 150 }}>
-            Token vs real
+            Price gap
           </span>
         </span>
         <span className="col-head col" style={{ minWidth: 86 }}>

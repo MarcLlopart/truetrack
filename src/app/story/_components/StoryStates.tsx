@@ -21,8 +21,7 @@ export function StorySkeleton() {
 export function StoryUnavailable() {
   return (
     <div className="warnbox">
-      <b>Couldn&apos;t build today&apos;s story.</b> Market data from CoinGecko is unavailable right now; try again in a
-      minute. We never fill a story with old or made-up numbers.
+      <b>Couldn&apos;t load today&apos;s story.</b> Try again in a minute.
     </div>
   );
 }
@@ -30,10 +29,9 @@ export function StoryUnavailable() {
 export function StoryNotArchived({ date, today }: { date: string; today: string }) {
   return (
     <div className="card card-pad" style={{ maxWidth: 560 }}>
-      <h1 style={{ fontSize: 22 }}>No story kept for {longDate(date)}</h1>
+      <h1 style={{ fontSize: 22 }}>No story available for {longDate(date)}</h1>
       <p className="ink2" style={{ margin: "6px 0 14px" }}>
-        Stories are built from live market data and are not archived yet, so a past day&apos;s story can&apos;t be
-        shown with its real numbers. Today&apos;s story is for {longDate(today)}.
+        We only show the latest story, for {longDate(today)}.
       </p>
       <Link href="/story" className="btn btn-primary">
         Read today&apos;s story

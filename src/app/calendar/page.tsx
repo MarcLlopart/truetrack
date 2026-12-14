@@ -19,8 +19,7 @@ export default function CalendarPage() {
         </Link>
         <h1 style={{ marginTop: 4 }}>Economic calendar</h1>
         <p className="ink2" style={{ marginTop: 4 }}>
-          Economic releases with actual, forecast and previous values. United States first; add other economies with the
-          buttons below.
+          Compare new economic data with forecasts and previous figures. US events are shown by default.
         </p>
       </div>
 
@@ -31,9 +30,7 @@ export default function CalendarPage() {
           </h2>
           <InvestingCalendar />
           <p className="small muted" style={{ marginTop: 10 }}>
-            This calendar is an embedded Investing.com widget. truetrack can&apos;t read its data, so Key dates, the daily
-            summary and &ldquo;Why it moved&rdquo; keep using our own sources (Yahoo Finance, Alpaca, the Federal Reserve
-            and BEA).
+            Investing.com provides this calendar. Key dates and market summaries use Yahoo Finance, Alpaca, the Federal Reserve and the BEA.
           </p>
         </section>
 

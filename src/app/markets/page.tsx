@@ -10,7 +10,7 @@ import { getSnapshot } from "../_data/snapshot";
 
 export const metadata: Metadata = {
   title: "Markets",
-  description: "Every tokenised stock and ETF on Solana, with its price and how closely it tracks the real stock.",
+  description: "Compare prices for tokenised stocks and ETFs on Solana with their share prices.",
 };
 
 export default function MarketsPage() {
@@ -19,7 +19,7 @@ export default function MarketsPage() {
       <div>
         <h1>Markets</h1>
         <p className="ink2" style={{ marginTop: 4 }}>
-          Every tokenised stock and ETF on Solana, and how closely each one tracks the real price.
+          Compare Solana tokens with the stocks and ETFs they track. The price gap shows how far each token trades above or below the share price.
         </p>
       </div>
       <Suspense

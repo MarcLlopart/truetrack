@@ -99,7 +99,7 @@ export function PortfolioHistory({ owner }: { owner: string }) {
     <section className="card card-pad" aria-busy={loading}>
       <h2>Performance</h2>
       {loading && !current ? (
-        <p className="small ink2">Reading this wallet&apos;s onchain history… (a few seconds)</p>
+        <p className="small ink2">Loading wallet activity…</p>
       ) : null}
       {error ? (
         <p role="alert">
@@ -157,7 +157,7 @@ function HistoryBody({ h }: { h: WalletHistory }) {
         </div>
         <div className="stat">
           <div className="l">
-            Total PnL{t.assetsWithUnknownCost ? ` (excl. ${t.assetsWithUnknownCost} with unknown cost)` : ""}
+            Total profit or loss{t.assetsWithUnknownCost ? ` (excl. ${t.assetsWithUnknownCost} with unknown cost)` : ""}
           </div>
           <div className="v">{t.totalPnlUsd == null && unknown ? <Unknown /> : <Money v={t.totalPnlUsd} signed />}</div>
           <div className="h">
@@ -168,7 +168,7 @@ function HistoryBody({ h }: { h: WalletHistory }) {
           <div className="l">ROI</div>
           <div className="v">{t.roiPct == null && unknown ? <Unknown /> : <Pct v={t.roiPct} />}</div>
           <div className="h">
-            Total PnL / invested
+            Profit or loss divided by the amount invested
             {t.assetsWithUnknownCost ? ` · excl. ${t.assetsWithUnknownCost} with unknown cost` : ""}
           </div>
         </div>

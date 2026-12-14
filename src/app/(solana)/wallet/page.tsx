@@ -14,7 +14,7 @@ export default function WalletPage() {
     <div className="stack">
       <div>
         <h1>Your wallet</h1>
-        <p>Your tokenised stocks and ETFs on Solana, priced live. Read-only: nothing moves without your signature.</p>
+        <p>Check your holdings and recent activity on Solana. You’ll need to sign any transfer or swap in your wallet.</p>
       </div>
       <div className="card card-pad">
         <ConnectWallet />

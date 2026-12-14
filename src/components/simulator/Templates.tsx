@@ -25,8 +25,8 @@ interface Applied {
 const TAGLINES: Record<string, string> = {
   "broad-market": "Equal weights, one fund per broad index",
   "big-tech": "Magnificent Seven, by company market cap",
-  "lower-volatility": "Minimum variance from real daily prices",
-  "risk-parity": "Funds weighted by 1 ÷ volatility",
+  "lower-volatility": "A mix designed to reduce price swings",
+  "risk-parity": "Less volatile funds get more weight",
 };
 
 const when = (iso: string) => utcDateTime(iso);
@@ -120,7 +120,7 @@ export function Templates({
     <div style={{ margin: "14px 0 4px" }}>
       <h3 style={{ margin: "0 0 4px" }}>Start from a template</h3>
       <p className="small ink2" style={{ margin: 0 }}>
-        Each one is built by a stated rule from real data, then yours to edit. Not investment advice.
+        Choose a starting point, then adjust the assets and percentages. These examples are not investment advice.
       </p>
       <div className="preset-row" role="group" aria-label="Portfolio templates">
         {data

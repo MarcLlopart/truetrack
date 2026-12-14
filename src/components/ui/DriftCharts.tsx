@@ -226,7 +226,7 @@ export function DriftCharts({
   const hasReal = points.some((p) => p.real != null);
   const gaps = points.filter((p) => p.gap != null).map((p) => p.gap!);
   const series: Series[] = [{ key: "token", color: "var(--s1)", label: `Token ${symbol}` }];
-  if (hasReal) series.push({ key: "real", color: "var(--s2)", label: `Real ${ticker ?? ""}` });
+  if (hasReal) series.push({ key: "real", color: "var(--s2)", label: `${ticker ?? ""} shares` });
 
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -236,7 +236,7 @@ export function DriftCharts({
         series={series}
         height={220}
         yFmt={(v) => (v >= 1000 ? v.toFixed(0) : v.toFixed(v % 1 ? 1 : 0))}
-        ariaLabel={`Hourly price of ${symbol}${hasReal ? ` and the real ${ticker}` : ""}`}
+        ariaLabel={`Hourly price of ${symbol}${hasReal ? ` and the ${ticker} share price` : ""}`}
         tip={(p) => (
           <>
             <div className="r">
@@ -245,7 +245,7 @@ export function DriftCharts({
             </div>
             {hasReal ? (
               <div className="r">
-                <span>Real {ticker}</span>
+                <span>{ticker} shares</span>
                 <span>{p.real != null ? usd(p.real) : "— (not trading)"}</span>
               </div>
             ) : null}
@@ -266,7 +266,7 @@ export function DriftCharts({
         {hasReal ? (
           <span>
             <i className="line" style={{ background: "var(--s2)" }} />
-            Real {ticker}{realSource ? ` (${realSource})` : ""}
+            {ticker} shares{realSource ? ` (${realSource})` : ""}
           </span>
         ) : null}
         {sessions.length ? (
@@ -286,7 +286,7 @@ export function DriftCharts({
       {gaps.length > 1 ? (
         <div style={{ marginTop: 8 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-            <h3>Gap to the real price</h3>
+            <h3>Gap to the share price</h3>
             <span className="small ink2">
               Shaded band = tracking (±0.5%). Range this week: {signedPct(Math.min(...gaps))} to {signedPct(Math.max(...gaps))}.
             </span>
@@ -299,10 +299,10 @@ export function DriftCharts({
             band={[-0.5, 0.5]}
             zero
             yFmt={(v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`}
-            ariaLabel={`Gap between ${symbol} and the real ${ticker}, hourly`}
+            ariaLabel={`Gap between ${symbol} and the ${ticker} share price, hourly`}
             tip={(p) => (
               <div className="r">
-                <span>Token vs real</span>
+                <span>Price gap</span>
                 <span>{p.gap != null ? signedPct(p.gap) : "— (not trading)"}</span>
               </div>
             )}

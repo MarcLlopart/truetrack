@@ -24,7 +24,7 @@ export type Sentiment = {
   tone: "up" | "down" | "flat";
   score: number;
   signals: Signal[];
-  /** How the label is computed, shown on hover and in "How is this worked out?". */
+  /** How the label is computed, shown on hover and in "How is sentiment calculated?". */
   rule: string;
   /** Number of liquid tokens the signals are computed on. */
   n: number;
@@ -73,7 +73,7 @@ export function sentiment(s: Snapshot): Sentiment | null {
   ];
   if (withGap.length >= 10) {
     signals.push({
-      label: "Tokens vs real price",
+      label: "Tokens vs share price",
       value: `${above} above, ${below} below`,
       sign: signOf(premium, 0.2),
       rule: "(above − below) ÷ tokens checked above +0.2 counts +1 (Solana buyers paying up), below −0.2 counts −1",

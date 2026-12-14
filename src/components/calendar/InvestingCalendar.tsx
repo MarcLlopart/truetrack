@@ -7,7 +7,7 @@ import { INVESTING_TIME_ZONES } from "./investing-tz";
 /**
  * Investing.com's free Economic Calendar widget (official webmaster tool,
  * https://www.investing.com/webmaster-tools/economic-calendar), embedded as an
- * iframe. truetrack can't read the iframe's data: Key dates and "Why it moved"
+ * iframe. truetrack can't read the iframe's data: Key dates and "What might explain the move"
  * keep using our own sources.
  *
  * The URL parameters (columns, importance, features, countries, calType,

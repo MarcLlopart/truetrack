@@ -46,7 +46,7 @@ export function DaySummary({
       <div className="summary-top">
         <span className="eyebrow accent">{date} · Daily summary</span>
         {session ? (
-          <span className={`badge session ${session.tone}`} title={session.asOf ? `Latest real SPY trade: ${utcTime(session.asOf)}` : undefined}>
+          <span className={`badge session ${session.tone}`} title={session.asOf ? `Latest SPY trade: ${utcTime(session.asOf)}` : undefined}>
             <span aria-hidden>●</span> {session.label}
           </span>
         ) : null}
@@ -63,7 +63,7 @@ export function DaySummary({
               {sentiment.tone === "up" ? "▲" : sentiment.tone === "down" ? "▼" : "◆"} Sentiment: {sentiment.label}
             </span>
             <details className="how">
-              <summary>How is this worked out?</summary>
+              <summary>How is sentiment calculated?</summary>
               <ul>
                 {sentiment.signals.map((s) => (
                   <li key={s.label}>
@@ -86,7 +86,7 @@ export function DaySummary({
 
       <div className="kpis">
         <div className="kpi">
-          <div className="l">Breadth, 24h</div>
+          <div className="l">Tokens up or down, 24h</div>
           <div className="v">
             <span className="chg up">▲ {int(up)}</span> <span className="chg down">▼ {int(down)}</span>
           </div>
@@ -98,9 +98,9 @@ export function DaySummary({
           <div className="h">all tokens, CoinGecko</div>
         </div>
         <div className="kpi">
-          <div className="l">Tracking the real stock</div>
+          <div className="l">Near the share price</div>
           <div className="v">{tracking.n ? `${tracking.good} of ${tracking.n}` : "—"}</div>
-          <div className="h">{tracking.n ? "liquid tokens within 0.5%" : "real prices unavailable"}</div>
+          <div className="h">{tracking.n ? "liquid tokens within 0.5%" : "share prices unavailable"}</div>
         </div>
         {indexes.map((ix) => (
           <div className="kpi" key={ix.ticker}>
@@ -108,7 +108,7 @@ export function DaySummary({
             <div className="v">
               <Change pct={ix.changePct} />
             </div>
-            <div className="h">real {ix.ticker}, since last close</div>
+            <div className="h">{ix.ticker} since last close</div>
           </div>
         ))}
       </div>

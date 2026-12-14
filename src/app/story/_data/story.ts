@@ -12,7 +12,7 @@ import { furthestFromReal, getSnapshot, LIQUID_USD, movers, shortName, type Grou
  * The daily story: a short, shareable note on the day's moves, built only from
  * real numbers already fetched for the app (CoinGecko token data, Alpaca or Yahoo
  * Finance real prices, CoinGecko onchain pools). Every sentence is a template
- * filled with data. "Why it moved" is only ever stated as a data fact (when it
+ * filled with data. "What might explain the move" is only ever stated as a data fact (when it
  * moved, how far from the real stock it trades), never as news or a cause.
  */
 
@@ -35,7 +35,7 @@ export type ClosedMove = {
   nowSession: "pre" | "post" | "closed";
   /** Token price change since the last regular-session hour, percent. */
   movePct: number;
-  /** Token vs real price at `nowAt`, when a real pre/after-hours price exists. */
+  /** Price gap at `nowAt`, when a real pre/after-hours price exists. */
   gapNowPct: number | null;
 };
 
@@ -161,7 +161,7 @@ async function getStoryUncached(): Promise<Story> {
       : gainer && gainer.lead.change24h! > 0
         ? `${nameOf(gainer)} led Solana's stock tokens, up ${pct(gainer.lead.change24h!)}.`
         : loser
-          ? `${nameOf(loser)} led Solana's stock tokens lower, down ${pct(loser.lead.change24h!)}.`
+          ? `${nameOf(loser)} had the biggest drop, down ${pct(loser.lead.change24h!)}.`
           : "Solana's stock tokens, today.";
 
   const facts: Fact[] = [];
@@ -179,7 +179,7 @@ async function getStoryUncached(): Promise<Story> {
         { b: pct(loser.lead.change24h!, 2) },
         ` in 24h${issuers ? ` on ${issuers}` : ""}`,
         ...(real != null && loser.ticker
-          ? [`; the real ${loser.ticker} is ${real < 0 ? "down" : "up"} `, { b: pct(real, 2) }, ` ${sessionWord(realQ!.session)}`]
+          ? [`; ${loser.ticker} shares are ${real < 0 ? "down" : "up"} `, { b: pct(real, 2) }, ` ${sessionWord(realQ!.session)}`]
           : []),
       ],
     });
@@ -214,7 +214,7 @@ async function getStoryUncached(): Promise<Story> {
       parts: [
         `${shortName(far.display)} (${far.symbol}) trades `,
         { b: pct(far.gapPct, 2) },
-        ` ${far.gapPct >= 0 ? "above" : "below"} the real ${far.ticker ?? "stock"}, the widest gap among liquid tokens`,
+        ` ${far.gapPct >= 0 ? "above" : "below"} the ${far.ticker ?? "stock"} share price, the widest gap among actively traded tokens`,
       ],
     });
   }
@@ -225,10 +225,10 @@ async function getStoryUncached(): Promise<Story> {
   if (snap.tracking.n) {
     facts.push({
       tone: "neutral",
-      parts: [{ b: `${snap.tracking.good} of ${snap.tracking.n}` }, " liquid tokens were within 0.5% of their real stock"],
+      parts: [{ b: `${snap.tracking.good} of ${snap.tracking.n}` }, " actively traded tokens were within 0.5% of the share price"],
     });
   }
-  if (!snap.realAvailable) missing.push("real prices");
+  if (!snap.realAvailable) missing.push("share prices");
 
   return {
     date: storyDate(snap.fetchedAt),

@@ -106,10 +106,10 @@ export function ProjectionChart({
         <div className={styles.big}>{usd(p50[k], 0)}</div>
         <div className={styles.sub}>
           {signed(gain)} ({invested[k] > 0 ? `${gain >= 0 ? "+" : "−"}${Math.abs((gain / invested[k]) * 100).toFixed(1)}%` : "n/a"}) on{" "}
-          {usd(invested[k], 0)} put in · {Math.round(aboveInvested[k] * 100)}% of paths above it
+          {usd(invested[k], 0)} invested · {Math.round(aboveInvested[k] * 100)}% of simulations above that amount
         </div>
         <div className={styles.range}>
-          Likely {usd(p25[k], 0)} – {usd(p75[k], 0)} · 9 in 10 between {usd(p5[k], 0)} and {usd(p95[k], 0)}
+          Middle 50% {usd(p25[k], 0)} – {usd(p75[k], 0)} · Middle 90% {usd(p5[k], 0)} – {usd(p95[k], 0)}
         </div>
       </div>
       {children}
@@ -118,7 +118,7 @@ export function ProjectionChart({
         className={styles.svg}
         viewBox={`0 0 ${W} ${H2}`}
         role="img"
-        aria-label={`Projected value over ${maxMonth} months. At the end: median ${usd(p50[maxMonth], 0)}, likely range ${usd(p25[maxMonth], 0)} to ${usd(p75[maxMonth], 0)}, 90% between ${usd(p5[maxMonth], 0)} and ${usd(p95[maxMonth], 0)}, money put in ${usd(invested[maxMonth], 0)}.`}
+        aria-label={`Projected value over ${maxMonth} months. At the end: median ${usd(p50[maxMonth], 0)}, middle 50% of simulations ${usd(p25[maxMonth], 0)} to ${usd(p75[maxMonth], 0)}, 90% between ${usd(p5[maxMonth], 0)} and ${usd(p95[maxMonth], 0)}, total invested ${usd(invested[maxMonth], 0)}.`}
       >
         <defs>
           <linearGradient id="tt-outer" x1="0" y1="0" x2="0" y2="1">
@@ -185,13 +185,13 @@ export function ProjectionChart({
           <span className={styles.swatch} style={{ background: "var(--median)", height: 3 }} /> Median
         </span>
         <span>
-          <span className={styles.swatch} style={{ background: "var(--s1)", opacity: 0.45 }} /> Likely (25–75%)
+          <span className={styles.swatch} style={{ background: "var(--s1)", opacity: 0.45 }} /> Middle 50%
         </span>
         <span>
-          <span className={styles.swatch} style={{ background: "var(--s1)", opacity: 0.18 }} /> 90% of paths
+          <span className={styles.swatch} style={{ background: "var(--s1)", opacity: 0.18 }} /> Middle 90%
         </span>
         <span>
-          <span className={styles.swatch} style={{ borderTop: "2px dashed var(--ink2)", height: 0 }} /> Money put in
+          <span className={styles.swatch} style={{ borderTop: "2px dashed var(--ink2)", height: 0 }} /> Total invested
         </span>
       </figcaption>
     </figure>

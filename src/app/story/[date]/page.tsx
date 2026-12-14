@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/story/[date]">): 
   return {
     metadataBase: await requestOrigin(),
     title: DATE.test(date) ? `Daily story, ${longDate(date)}` : "Daily story",
-    description: "What moved in tokenised stocks and ETFs on Solana, built only from real data.",
+    description: "What moved in tokenised stocks and ETFs on Solana today.",
   };
 }
 

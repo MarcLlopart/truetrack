@@ -28,7 +28,7 @@ export default function TodayPage() {
       <div>
         <h1>What moved today</h1>
         <p className="ink2" style={{ marginTop: 4 }}>
-          Tokenised stocks and ETFs on Solana, checked against the real stocks they stand for.
+          Compare token prices on Solana with the share prices of the stocks and ETFs they track.
         </p>
       </div>
       <Suspense fallback={<TodaySkeleton />}>
@@ -81,8 +81,7 @@ async function Today() {
     console.error("Today: snapshot failed", error);
     return (
       <div className="warnbox">
-        <b>Couldn&apos;t reach CoinGecko.</b> Market data is unavailable right now; try again in a minute. We never show
-        old or made-up prices in its place.
+        <b>Couldn&apos;t reach CoinGecko.</b> Try again in a minute.
       </div>
     );
   }
@@ -126,14 +125,14 @@ async function Today() {
           </Suspense>
 
           <div className="card card-pad">
-            <h2 className="h3">True or not, today</h2>
+            <h2 className="h3">How closely do prices match?</h2>
             {t.n ? (
               <>
                 <p className="ink2 small" style={{ margin: "4px 0 10px" }}>
                   <b>
                     {t.good} of {t.n}
                   </b>{" "}
-                  liquid tokens are within 0.5% of the real price.
+                  actively traded tokens are within 0.5% of the share price.
                 </p>
                 <div
                   className="meter"
@@ -148,17 +147,17 @@ async function Today() {
                 <div className="legend">
                   <span>✓ {t.good} tracking</span>
                   <span>! {t.watch} watch (0.5–2%)</span>
-                  <span>! {t.off} off (&gt;2%)</span>
+                  <span>! {t.off} off (≥2%)</span>
                   {t.basis ? <span>⚠ {t.basis} basis differs</span> : null}
                 </div>
               </>
             ) : (
-              <p className="ink2 small">Real stock prices are unavailable right now, so the tracking check is paused.</p>
+              <p className="ink2 small">Share prices are unavailable right now.</p>
             )}
             {far.length ? (
               <>
                 <h3 className="small muted" style={{ fontWeight: 600, margin: "14px 0 4px" }}>
-                  Furthest from the real price
+                  Largest price gaps
                 </h3>
                 {far.map((r) => (
                   <Link key={r.id} href={`/asset/${r.id}`} className="far-row">
@@ -177,16 +176,16 @@ async function Today() {
           </div>
 
           <div className="card card-pad">
-            <h2 className="h3">Check your tokens</h2>
+            <h2 className="h3">Your holdings</h2>
             <p className="ink2 small" style={{ margin: "6px 0 12px" }}>
-              Connect a Solana wallet to see whether the stocks you hold track their real prices. Read-only.
+              Connect your Solana wallet to compare your tokens with the shares they track.
             </p>
             <WalletButton variant="cta" />
           </div>
           <div className="card card-pad">
-            <h2 className="h3">Try a portfolio</h2>
+            <h2 className="h3">Test a portfolio</h2>
             <p className="ink2 small" style={{ margin: "6px 0 12px" }}>
-              Simulate a mix of tokenised stocks and ETFs from their real price history, then build it with swaps you sign.
+              Use past prices to see how different mixes of stocks and ETFs might perform.
             </p>
             <Link href="/simulate" className="btn btn-secondary btn-block">
               Open simulator
@@ -210,7 +209,7 @@ function TodaySkeleton() {
           ))}
         </div>
         <p className="muted small" style={{ marginTop: 14 }}>
-          Loading prices from CoinGecko and real stock prices…
+          Loading token prices from CoinGecko and matching share prices…
         </p>
       </div>
       <div className="grid-rail">

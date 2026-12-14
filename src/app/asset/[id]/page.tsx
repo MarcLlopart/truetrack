@@ -16,7 +16,7 @@ import { getSnapshot, type Row } from "../../_data/snapshot";
 
 export const metadata: Metadata = {
   title: "Asset",
-  description: "Token price vs the real stock price, liquidity and where to buy, for a tokenised stock on Solana.",
+  description: "Compare token and share prices, check liquidity and see where to buy on Solana.",
 };
 
 export default function AssetPage({ params }: PageProps<"/asset/[id]">) {
@@ -134,7 +134,7 @@ async function Asset({ params }: Pick<PageProps<"/asset/[id]">, "params">) {
             <div className="card" style={{ overflow: "hidden" }}>
               <div className="card-pad" style={{ paddingBottom: 4 }}>
                 <h2 className="h3">Same stock, other issuers</h2>
-                <p className="small muted">Pick the token that tracks best and trades most.</p>
+                <p className="small muted">Compare price gaps and trading volume across issuers.</p>
               </div>
               {siblings.slice(0, 6).map((s) => (
                 <Link
@@ -170,7 +170,7 @@ async function Asset({ params }: Pick<PageProps<"/asset/[id]">, "params">) {
               <WhereToBuy asset={{ id: row.id, mint: row.mint, symbol: row.symbol, issuer: row.issuer }} />
             </div>
             <p className="small muted" style={{ marginTop: 8 }}>
-              Solana pools let you swap from your own wallet; exchanges need an account.
+              Swap from your wallet on Solana. Exchanges require an account.
             </p>
           </div>
         </aside>
@@ -193,7 +193,7 @@ function TrueOrNot({ row, at }: { row: Row; at: string }) {
   return (
     <div className="card card-pad">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
-        <h2 className="h3">True or not</h2>
+        <h2 className="h3">Token vs share price</h2>
         {real || row.basisDiffers ? <GapBadge gapPct={row.gapPct} basisDiffers={row.basisDiffers} /> : null}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -203,21 +203,21 @@ function TrueOrNot({ row, at }: { row: Row; at: string }) {
           <div className="h">CoinGecko · {utcTime(at)}</div>
         </div>
         <div className="stat">
-          <div className="l">Real · {row.ticker ?? "—"}</div>
+          <div className="l">Share · {row.ticker ?? "—"}</div>
           <div className="v">{usd(real?.price)}</div>
-          <div className="h">{real ? `${real.source ? `via ${real.source} · ` : ""}${SESSION_LABEL[real.session]} · ${utcTime(real.asOf)}` : "No real price"}</div>
+          <div className="h">{real ? `${real.source ? `via ${real.source} · ` : ""}${SESSION_LABEL[real.session]} · ${utcTime(real.asOf)}` : "No share price"}</div>
         </div>
       </div>
       <p className="small ink2" style={{ marginTop: 10 }}>
         {row.privateCompany
           ? "This is a private company, so there is no public market price to check the token against."
           : !row.ticker
-            ? "We don't know a public listing for this asset, so the token can't be checked against a real price."
+            ? "We couldn’t find a public listing for this asset."
             : !real
-              ? "The real price is unavailable right now. We show nothing rather than guess."
+              ? "The share price is unavailable right now."
               : row.basisDiffers
                 ? `This token is priced on a different basis from one ${row.ticker} share${row.basisRatio ? ` (it trades at about ${row.basisRatio.toFixed(1)}× the share price)` : ""}, for example after a split. A gap would be misleading, so none is shown.`
-                : `The token trades ${Math.abs(row.gapPct ?? 0).toFixed(2)}% ${(row.gapPct ?? 0) >= 0 ? "above" : "below"} the real ${row.ticker} price (${SESSION_LABEL[real.session]}).`}
+                : `The token trades ${Math.abs(row.gapPct ?? 0).toFixed(2)}% ${(row.gapPct ?? 0) >= 0 ? "above" : "below"} the ${row.ticker} share price (${SESSION_LABEL[real.session]}).`}
       </p>
       {real ? (
         <div style={{ marginTop: 10 }}>
@@ -275,9 +275,9 @@ async function Liquidity({ rwaId }: { rwaId: string }) {
   const solShare = liq.all.costToMoveUp2PctUsd > 0 ? (liq.solana.costToMoveUp2PctUsd / liq.all.costToMoveUp2PctUsd) * 100 : null;
   return (
     <div className="card card-pad">
-      <h2 className="h3">How much liquidity backs it</h2>
+      <h2 className="h3">Market depth</h2>
       <p className="small ink2" style={{ margin: "4px 0 12px" }}>
-        Depth = dollars needed to move the price 2%, summed over markets with order-book data.
+        Depth estimates how much it would cost to raise the price by 2%. We add up the estimates from markets that report order book data.
       </p>
       <div className="grid-2" style={{ gap: 10, marginBottom: 14 }}>
         <div className="stat">
@@ -288,7 +288,7 @@ async function Liquidity({ rwaId }: { rwaId: string }) {
           </div>
         </div>
         <div className="stat">
-          <div className="l">Of which on Solana</div>
+          <div className="l">Solana’s share</div>
           <div className="v">{usdCompact(liq.solana.costToMoveUp2PctUsd)}</div>
           <div className="h">
             {solShare == null
@@ -341,7 +341,7 @@ function ChartSkeleton() {
     <div aria-busy="true">
       <div className="skel" style={{ width: "100%", height: 220 }} />
       <p className="small muted" style={{ marginTop: 8 }}>
-        Loading hourly token prices and real stock prices…
+        Loading hourly token and share prices…
       </p>
     </div>
   );

@@ -87,14 +87,14 @@ export function Holdings() {
             </button>
           </p>
         ) : null}
-        {loading && !data ? <p>Reading token accounts onchain… (the first load can take ~30 s while Coingecko data warms up)</p> : null}
+        {loading && !data ? <p>Loading holdings from Solana and prices from CoinGecko. This can take about 30 seconds…</p> : null}
         {error ? <p role="alert">{error}</p> : null}
 
         {data && data.owner === owner ? (
           <>
             <div className="stat-grid">
               <div className="stat">
-                <div className="l">Tokenised holdings value</div>
+                <div className="l">Holdings value</div>
                 <div className="v">{usd(data.totalValueUsd)}</div>
               </div>
               <div className="stat">
@@ -108,7 +108,7 @@ export function Holdings() {
               </div>
             </div>
             {data.holdings.length === 0 ? (
-              <p>No tokenised stocks or ETFs from our Coingecko list in this wallet.</p>
+              <p>This wallet doesn’t hold any of the tokenised stocks or ETFs we track.</p>
             ) : (
               <div className="holdings" role="list" aria-label="Holdings">
                 {data.holdings.map((h) => (

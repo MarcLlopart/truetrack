@@ -4,7 +4,7 @@ import { Simulator } from "@/components/simulator/Simulator";
 
 export const metadata: Metadata = {
   title: "Portfolio simulator",
-  description: "Monte Carlo simulation of a portfolio of tokenised stocks and ETFs, from real CoinGecko prices.",
+  description: "Compare possible outcomes for portfolios of tokenised stocks and ETFs using historical prices.",
 };
 
 export default function SimulatePage() {
@@ -12,8 +12,7 @@ export default function SimulatePage() {
     <div>
       <h1>Portfolio simulator</h1>
       <p>
-        Pick tokenised stocks and ETFs on Solana, simulate a range of outcomes from their real price history, then
-        build the portfolio with swaps you sign in your own wallet.
+        See how a portfolio of tokenised stocks and ETFs might perform based on past prices. You can try it without connecting a wallet.
       </p>
       <Simulator />
     </div>

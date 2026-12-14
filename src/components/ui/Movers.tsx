@@ -46,7 +46,7 @@ const TABS: { id: Tab; label: string }[] = [
 function realChip(m: MoverItem) {
   if (m.realChange == null || !m.realSession) return null;
   const arrow = m.realChange >= 0 ? "▲" : "▼";
-  return `Real stock ${arrow}${Math.abs(m.realChange).toFixed(2)}% ${MOVE_WHEN[m.realSession] ?? ""}`;
+  return `Stock ${arrow}${Math.abs(m.realChange).toFixed(2)}% ${MOVE_WHEN[m.realSession] ?? ""}`;
 }
 
 /** Facts already on the page, put side by side. No causes, no news: those need a cited source. */
@@ -55,10 +55,10 @@ function whyFacts(m: MoverItem): string[] {
   if (m.change != null) {
     if (m.realChange != null && m.ticker && m.realSession) {
       out.push(
-        `The tokens moved ${signedPct(m.change)} in 24h; the real ${m.ticker} moved ${signedPct(m.realChange)} ${MOVE_WHEN[m.realSession] ?? ""} (since its last close).`,
+        `The tokens moved ${signedPct(m.change)} in 24h. ${m.ticker} shares moved ${signedPct(m.realChange)} ${MOVE_WHEN[m.realSession] ?? ""} (since the previous close).`,
       );
     } else if (m.ticker) {
-      out.push(`The tokens moved ${signedPct(m.change)} in 24h; no real ${m.ticker} move is available to compare with.`);
+      out.push(`The tokens moved ${signedPct(m.change)} in 24h. The change in ${m.ticker} shares is unavailable.`);
     } else {
       out.push(`The tokens moved ${signedPct(m.change)} in 24h. There is no public share price to compare with.`);
     }
@@ -69,8 +69,8 @@ function whyFacts(m: MoverItem): string[] {
     const hi = Math.max(...moves.map((t) => t.change!));
     out.push(
       hi - lo < 1
-        ? `All ${moves.length} issuers' tokens moved together, between ${signedPct(lo)} and ${signedPct(hi)}: the move is in the stock, not one issuer.`
-        : `The ${moves.length} issuers' tokens disagree, from ${signedPct(lo)} to ${signedPct(hi)}: check which token you hold.`,
+        ? `All ${moves.length} tokens had similar returns, ranging from ${signedPct(lo)} to ${signedPct(hi)}.`
+        : `Returns varied across the ${moves.length} tokens, from ${signedPct(lo)} to ${signedPct(hi)}.`,
     );
   }
   if (m.closed) {
@@ -78,9 +78,9 @@ function whyFacts(m: MoverItem): string[] {
       `Since the US close at ${utcTime(m.closed.closeAt)}, the tokens moved ${signedPct(m.closed.movePct)} ${SESSION_NOW[m.closed.nowSession] ?? ""}.`,
     );
   }
-  if (m.basisDiffers) out.push("The token is priced on a different basis from one share, so no gap to the real price is shown.");
+  if (m.basisDiffers) out.push("One token and one share aren’t directly comparable.");
   else if (m.gapPct != null)
-    out.push(`Right now the main token trades ${Math.abs(m.gapPct).toFixed(2)}% ${m.gapPct >= 0 ? "above" : "below"} the real price.`);
+    out.push(`The most traded token is ${Math.abs(m.gapPct).toFixed(2)}% ${m.gapPct >= 0 ? "above" : "below"} the share price.`);
   return out;
 }
 
@@ -152,19 +152,19 @@ export function MoversTabs({ lists, initial = "losers" }: { lists: Record<Tab, M
           ))}
         </div>
         <span className="spacer" />
-        <span className="badge" title="Only stocks whose tokens traded at least $1M in 24h, so thin markets don't headline.">
+        <span className="badge" title="Includes stocks with at least $1M in token trading volume over the past 24 hours.">
           Volume ≥ $1M
         </span>
       </div>
       <div className="mover-row movers-head" aria-hidden>
         <span className="col-head">Stock</span>
-        <span className="col-head c-real">Real stock</span>
+        <span className="col-head c-real">Stock</span>
         <span className="col-head c-vol">Volume 24h</span>
-        <span className="col-head c-gap">Token vs real</span>
+        <span className="col-head c-gap">Price gap</span>
         <span className="col-head c-tok">Token 24h</span>
         <span />
       </div>
-      {items.length ? items.map((m) => <MoverRow key={m.key} m={m} />) : <p className="card-pad muted">No liquid movers right now.</p>}
+      {items.length ? items.map((m) => <MoverRow key={m.key} m={m} />) : <p className="card-pad muted">No tokens meet the trading volume threshold right now.</p>}
     </div>
   );
 }

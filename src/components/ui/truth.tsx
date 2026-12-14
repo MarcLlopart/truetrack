@@ -2,7 +2,7 @@ import { DASH, signedPct, utcTime } from "./fmt";
 import { REAL_SOURCES_ALL, realPriceCredit } from "./attribution";
 
 /**
- * "True or not" tiers for the gap between a token and its real stock:
+ * "Token vs share price" tiers for the gap between a token and its real stock:
  * under 0.5% tracking, 0.5–2% watch, over 2% off. Tokens priced on a different
  * basis from one share (the data layer's `basisDiffers`, via compareToReal)
  * never get a gap number: they show "price basis differs".
@@ -22,7 +22,7 @@ const TIER_WORD: Record<GapTier, string> = { good: "Tracking", watch: "Watch", o
 export function GapBadge({
   gapPct,
   basisDiffers = false,
-  missing = "Real price: —",
+  missing = "No share price",
 }: {
   gapPct: number | null | undefined;
   basisDiffers?: boolean;
@@ -30,7 +30,7 @@ export function GapBadge({
 }) {
   if (basisDiffers) {
     return (
-      <span className="badge" title="This token is priced on a different basis from one share (for example after a split), so no gap is shown.">
+      <span className="badge" title="One token and one share aren’t directly comparable, so we can’t calculate a price gap.">
         ⚠ Price basis differs
       </span>
     );

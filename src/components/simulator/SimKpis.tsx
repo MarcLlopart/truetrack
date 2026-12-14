@@ -42,32 +42,32 @@ export function SimKpis({ result, estimates, years }: { result: PlanResult; esti
     <>
       <div className={styles.band} role="group" aria-label={`Key figures at ${years} ${years === 1 ? "year" : "years"}`}>
         <div className={styles.tile}>
-          <div className={styles.label}>Chance of ending below what you put in</div>
+          <div className={styles.label}>Chance of a loss or breaking even</div>
           <div className={styles.value}>{Math.round(k.belowInvested * 100)}%</div>
-          <div className={styles.hint}>of paths at or under {usd(result.invested[last], 0)}</div>
+          <div className={styles.hint}>of simulations ended at or below {usd(result.invested[last], 0)}</div>
         </div>
         <div className={styles.tile}>
           <div className={styles.label}>Median return per year</div>
           <div className={styles.value} style={{ color: ret == null ? undefined : ret >= 0 ? "var(--up)" : "var(--down)" }}>
             {signedPct(ret)}
           </div>
-          <div className={styles.hint}>what turns your money put in into the median value</div>
+          <div className={styles.hint}>accounts for when you added money</div>
         </div>
         <div className={styles.tile}>
-          <div className={styles.label}>Volatility per year</div>
+          <div className={styles.label}>Annual volatility</div>
           <div className={styles.value}>{(k.annualVol * 100).toFixed(1)}%</div>
-          <div className={styles.hint}>of the portfolio, as the model uses it</div>
+          <div className={styles.hint}>used in the simulation</div>
         </div>
         <div className={styles.tile}>
           <div className={styles.label}>Typical worst drop</div>
           <div className={styles.value} style={{ color: k.medianMaxDrawdown > 0 ? "var(--down)" : undefined }}>
             {signedPct(-k.medianMaxDrawdown, 0)}
           </div>
-          <div className={styles.hint}>median of each path&apos;s largest fall, month-end</div>
+          <div className={styles.hint}>median peak-to-trough drop using month-end values</div>
         </div>
       </div>
       <p className={styles.foot}>
-        {result.paths.toLocaleString()} paths ·{" "}
+        {result.paths.toLocaleString()} simulations ·{" "}
         {/* Per-asset sources when the model fitted on real stock history; else the shared token window. */}
         {estimates.historySummary ??
           `price history ${isoDate(estimates.start)} to ${isoDate(estimates.end)} (${estimates.observations} days)`}{" "}

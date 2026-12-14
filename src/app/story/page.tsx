@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: await requestOrigin(),
     title: "Daily story",
-    description: "A short, shareable note on the day's moves in tokenised stocks and ETFs on Solana, built only from real data.",
+    description: "The biggest price changes and trading volumes for tokenised stocks and ETFs on Solana today.",
   };
 }
 

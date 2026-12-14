@@ -210,8 +210,7 @@ export function Simulator() {
         <div className="eyebrow accent">Step 1</div>
         <h2>Build your portfolios</h2>
         <p className="small">
-          Pick up to 10 tokenised stocks and ETFs on Solana, set how much goes to each, and how much you add every
-          month. Make up to {MAX_PLANS} portfolios to compare them. Saved in this browser.
+          Choose up to 10 assets and set each one’s share of the portfolio. Add a monthly contribution if you like. You can compare up to {MAX_PLANS} portfolios, saved in this browser.
         </p>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "12px 0" }}>
@@ -294,16 +293,16 @@ export function Simulator() {
         <summary>
           <strong>Advanced</strong>{" "}
           <span className="small ink2">
-            {settings.drift === "zero" ? "no growth" : "real returns"} ·{" "}
+            {settings.drift === "zero" ? "no growth" : "historical returns"} ·{" "}
             {settings.historyDays === "auto" ? "stock history when tracked" : `token prices, ${settings.historyDays} days`} ·{" "}
-            {settings.paths.toLocaleString()} paths
+            {settings.paths.toLocaleString()} simulations
           </span>
         </summary>
         <div className="form-grid" style={{ marginTop: 12 }}>
           <label className="field">
             <span>Expected return</span>
             <select value={settings.drift} onChange={(e) => set({ drift: e.target.value === "zero" ? "zero" : "historical" })}>
-              <option value="historical">Real: the historical average return</option>
+              <option value="historical">Historical average return</option>
               <option value="zero">No growth: volatility only</option>
             </select>
           </label>
@@ -313,13 +312,13 @@ export function Simulator() {
               value={String(settings.historyDays)}
               onChange={(e) => set({ historyDays: e.target.value === "180" ? 180 : e.target.value === "365" ? 365 : "auto" })}
             >
-              <option value="auto">Auto: real stock history (up to 10 years) when the token tracks it</option>
+              <option value="auto">Use up to 10 years of share prices when the token tracks them closely</option>
               <option value="365">Token prices only: last 365 days</option>
               <option value="180">Token prices only: last 180 days</option>
             </select>
           </label>
           <label className="field">
-            <span>Paths per portfolio</span>
+            <span>Simulations per portfolio</span>
             <select value={settings.paths} onChange={(e) => set({ paths: Number(e.target.value) })}>
               {PATH_COUNTS.map((n) => (
                 <option key={n} value={n}>
@@ -362,11 +361,11 @@ export function Simulator() {
 
       <section className="card card-pad">
         <div className="eyebrow accent">Step 3</div>
-        <h2>Make it real</h2>
+        <h2>Buy with USDC</h2>
         <ConnectWallet />
         {address && plan.picks.length ? <SwapPlan address={address} items={plan.picks} /> : null}
         {!address ? (
-          <p className="small">Connect a wallet to turn {plan.name}&apos;s weights into swaps you can review and sign.</p>
+          <p className="small">Connect a wallet to review and sign swaps for {plan.name}.</p>
         ) : null}
       </section>
     </div>
@@ -412,7 +411,7 @@ function RunBar({
     runnable.length > 1
       ? plans.length > runnable.length
         ? "Portfolios with no assets are skipped"
-        : "Same random draws for each"
+        : "Same scenarios for each"
       : `${money(plan.initial)}${plan.monthly ? ` + ${money(plan.monthly)}/mo` : ""}`;
   const label = running
     ? "Running…"
@@ -431,7 +430,7 @@ function RunBar({
       <div className={styles.summary}>
         <strong>{title}</strong>
         <span>
-          {detail} · {settings.drift === "zero" ? "no growth" : "real returns"} ·{" "}
+          {detail} · {settings.drift === "zero" ? "no growth" : "historical returns"} ·{" "}
           <button type="button" className={styles.settingsLink} onClick={onShowSettings}>
             Settings
           </button>
@@ -480,7 +479,7 @@ function Results({
       <p className="small ink2" role="status">
         {stale
           ? "Inputs changed since this run. Run again to update these results."
-          : `${result.paths.toLocaleString()} paths per portfolio, same random draws for each.`}
+          : `${result.paths.toLocaleString()} simulations per portfolio using the same random draws.`}
       </p>
       {run.errors.map((e) => (
         <p key={e} className="warnbox">
@@ -496,11 +495,11 @@ function Results({
             <thead>
               <tr>
                 <th>Portfolio</th>
-                <th>Put in</th>
+                <th>Invested</th>
                 <th>Bad case · 5th</th>
                 <th>Median</th>
                 <th>Good case · 95th</th>
-                <th>Ends above money put in</th>
+                <th>Chance of a gain</th>
                 <th>Median return / yr</th>
                 <th>Volatility / yr</th>
                 <th>Typical worst drop</th>
@@ -545,12 +544,11 @@ function Results({
       <p className="small ink2">
         <strong>A simulation, not a forecast or investment advice.</strong>{" "}
         {run.settings.drift === "zero"
-          ? "No growth assumed: only the real volatility of the past"
-          : "Real returns and volatility of past prices"}
-        , projected forward: {est.historySummary ?? `${isoDate(est.start)} to ${isoDate(est.end)}`}. Real outcomes can fall
-        outside every band.
+          ? "The model uses past volatility and assumes no growth."
+          : "The model uses historical returns and volatility."}
+        {" "}{est.historySummary ?? `Token prices from ${isoDate(est.start)} to ${isoDate(est.end)}`}. Actual results may fall outside the ranges shown.
         {run.settings.drift !== "zero" && est.zeroDrift?.some(Boolean)
-          ? ` Short histories (${est.assets!.filter((a) => a.zeroDrift).map((a) => a.symbol).join(", ")}) are given no expected growth: a few months of prices say little about years ahead; only their volatility is used.`
+          ? ` The model assumes no growth for ${est.assets!.filter((a) => a.zeroDrift).map((a) => a.symbol).join(", ")} because their price history is short.`
           : ""}
       </p>
 
@@ -560,7 +558,7 @@ function Results({
           <thead>
             <tr>
               <th>When</th>
-              <th>Put in</th>
+              <th>Invested</th>
               {PERCENTILES.map((p) => (
                 <th key={p}>{p === 50 ? "Median" : `${p}th`}</th>
               ))}
@@ -584,7 +582,7 @@ function Results({
 
       <details>
       <summary>How this was calculated</summary>
-      <h3>Parameters estimated from real prices</h3>
+      <h3>How past prices shape the simulation</h3>
       <p className="small ink2">
         Portfolio as modelled: {pct(result.annualReturn)} a year (log return{run.settings.drift === "zero" ? ", no growth" : ""}),{" "}
         {pct(result.annualVol)} volatility a year.
@@ -612,7 +610,7 @@ function Results({
               <td className="small">
                 {est.assets?.[i] ? (
                   <>
-                    <strong>{est.assets[i].basis === "stock" ? `Real ${est.assets[i].ticker} stock` : "Token"}</strong>,{" "}
+                    <strong>{est.assets[i].basis === "stock" ? `${est.assets[i].ticker} shares` : "Token"}</strong>,{" "}
                     {isoDate(est.assets[i].start)} to {isoDate(est.assets[i].end)} ({est.assets[i].observations} daily
                     returns{est.assets[i].zeroDrift ? `; short history, ${est.assets[i].spanDays} days` : ""}). {est.assets[i].source}.{" "}
                     <span className="ink2">{est.assets[i].reason}.</span>
@@ -654,7 +652,7 @@ function Results({
         <li>
           Data:{" "}
           {run.settings.historyDays === "auto"
-            ? "for each token that tracks its real stock (within 2% of the real price now, and weekly moves correlating at least 0.8 over at least 12 weeks), the stock's own daily closes for up to 10 years, adjusted for splits and dividends (Yahoo Finance); for any other token, its own daily prices"
+            ? "for each token that tracks its share price (within 2% of the share price now, and weekly moves correlating at least 0.8 over at least 12 weeks), the stock's own daily closes for up to 10 years, adjusted for splits and dividends (Yahoo Finance); for any other token, its own daily prices"
             : `each token's own daily prices, last ${run.settings.historyDays} days`}{" "}
           from{" "}
           <a href="https://www.coingecko.com" target="_blank" rel="noopener noreferrer">
@@ -681,7 +679,7 @@ function Results({
         <li>
           Same random draws for every portfolio, so differences between them come from the portfolios, not luck. No
           fees, slippage, taxes or dividends. Normal returns understate extreme moves, and tokens can depart from the
-          real stock price.
+          share price.
         </li>
       </ul>
       </details>

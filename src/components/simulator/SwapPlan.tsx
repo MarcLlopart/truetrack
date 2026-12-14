@@ -117,7 +117,7 @@ export function SwapPlan({
       } else {
         setLeg(leg.asset.mint, {
           kind: "failed",
-          message: `Swap did not land (code ${result.code}${result.error ? `: ${result.error}` : ""}).`,
+          message: `Swap failed (code ${result.code}${result.error ? `: ${result.error}` : ""}).`,
         });
       }
     } catch (e) {
@@ -127,12 +127,9 @@ export function SwapPlan({
 
   return (
     <section>
-      <h3>{single ? `Buy ${items[0]?.asset.symbol ?? "this token"} with USDC` : "Build this portfolio onchain"}</h3>
+      <h3>{single ? `Buy ${items[0]?.asset.symbol ?? "this token"} with USDC` : "Buy these tokens with USDC"}</h3>
       <p>
-        {single ? "Swaps USDC for this token" : "Swaps USDC into each token with the weights above"}, using
-        Jupiter&apos;s routing. You review {single ? "the swap" : "every swap"} and sign it in your wallet; nothing is
-        sent without your signature. Check the issuer restrictions under &quot;Where to buy&quot; first: several
-        issuers exclude U.S. persons and other jurisdictions.
+        {single ? "Swap USDC for this token through Jupiter." : "Jupiter splits your USDC across the tokens using the percentages above."} Review and sign each swap in your wallet. Check the issuer’s rules under &quot;Where to buy&quot; first. Some issuers restrict access for US persons and people in certain other countries.
       </p>
       <label className="field" style={{ maxWidth: 240, marginTop: 10 }}>
         <span>{single ? "USDC to spend" : "USDC to invest"}</span>

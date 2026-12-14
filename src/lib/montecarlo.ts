@@ -204,7 +204,7 @@ export function estimateFromHistories(histories: AssetHistoryInput[]): Estimates
   const span = (fs: AssetFit[]) =>
     `${isoDay(Math.min(...fs.map((f) => f.start)))} to ${isoDay(Math.max(...fs.map((f) => f.end)))}`;
   const historySummary = [
-    stock.length ? `Real stock history ${span(stock)} for ${stock.length} asset${stock.length > 1 ? "s" : ""}` : null,
+    stock.length ? `Share prices from ${span(stock)} for ${stock.length} asset${stock.length > 1 ? "s" : ""}` : null,
     token.length
       ? `token prices for ${token.map((f) => `${f.symbol} (${f.spanDays} days${f.zeroDrift ? ", short history" : ""})`).join(", ")}`
       : null,

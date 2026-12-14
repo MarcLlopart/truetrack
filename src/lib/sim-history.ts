@@ -136,9 +136,9 @@ async function historyFor(row: Row, mode: "auto" | "token", tokenDays: number): 
   if (row.privateCompany) return tokenHistory("Private company: no public stock history", noTracking);
   if (!row.ticker) return tokenHistory("No public stock mapped to this token", noTracking);
   if (row.basisDiffers) return tokenHistory("Token isn't priced per one share of the stock", noTracking);
-  if (row.gapPct == null) return tokenHistory("No real stock price to compare with right now", noTracking);
+  if (row.gapPct == null) return tokenHistory("Share price unavailable", noTracking);
   if (Math.abs(row.gapPct) > TRACK_MAX_GAP_PCT) {
-    return tokenHistory(`Token is ${row.gapPct.toFixed(1)}% from the real price (over ${TRACK_MAX_GAP_PCT}%)`, noTracking);
+    return tokenHistory(`Token is ${row.gapPct.toFixed(1)}% from the share price (over ${TRACK_MAX_GAP_PCT}%)`, noTracking);
   }
   const stock = await stockDaily(row.ticker, STOCK_HISTORY_YEARS);
   if (!stock) return tokenHistory(`No daily history for ${row.ticker} from Yahoo Finance right now`, noTracking);
@@ -153,7 +153,7 @@ async function historyFor(row: Row, mode: "auto" | "token", tokenDays: number): 
   return {
     ...base,
     basis: "stock",
-    reason: `Tracks ${row.ticker}: ${row.gapPct >= 0 ? "+" : ""}${row.gapPct.toFixed(2)}% from the real price, weekly correlation ${corr.toFixed(2)} over ${weeks} weeks`,
+    reason: `Tracks ${row.ticker}: ${row.gapPct >= 0 ? "+" : ""}${row.gapPct.toFixed(2)}% from the share price, weekly correlation ${corr.toFixed(2)} over ${weeks} weeks`,
     source: "Yahoo Finance daily closes, adjusted for splits and dividends",
     periodsPerYear: 252,
     points: stock,

@@ -19,10 +19,10 @@ export function usesIex(sources: string | readonly (string | null | undefined)[]
 }
 
 /**
- * "Real prices: Alpaca (IEX), Yahoo Finance · IEX Real-Time Price and Last Sale".
+ * "Share prices: Alpaca (IEX), Yahoo Finance · IEX Real-Time Price and Last Sale".
  * Pass the sources actually shown; the IEX line is added only when IEX data is among them.
  */
-export function realPriceCredit(sources: string | readonly (string | null | undefined)[] = REAL_SOURCES_ALL, label = "Real prices"): string {
+export function realPriceCredit(sources: string | readonly (string | null | undefined)[] = REAL_SOURCES_ALL, label = "Share prices"): string {
   const list = (typeof sources === "string" ? [sources] : sources).filter((s): s is string => !!s);
   if (!list.length) return "";
   const names = [...new Set(list.flatMap((s) => s.split(/,\s*/)))].join(", ");

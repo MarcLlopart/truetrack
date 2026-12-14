@@ -212,11 +212,10 @@ function TransferFromWallet({ to }: { to: string }) {
       {sources.length === 0 ? (
         <>
           <p className="small ink2">
-            Connect Phantom, Solflare or another Solana wallet (or scan a QR with your phone) and send from it. You review
-            and sign the transfer in that wallet.
+            Connect another Solana wallet, such as Phantom or Solflare. You’ll review and sign the transfer there.
           </p>
           <button type="button" className="btn btn-secondary" onClick={wallet.connectExternal}>
-            Connect a wallet to send from
+            Connect another wallet
           </button>
         </>
       ) : (
@@ -293,8 +292,7 @@ function PrivyFunding({ to }: { to: string }) {
     <div style={{ marginTop: 18 }}>
       <h3 className="h3">3. Card, bank or exchange</h3>
       <p className="small ink2">
-        Privy&apos;s funding flow: buy USDC with a card or bank transfer, or send crypto from an exchange or another chain,
-        delivered as USDC on Solana to this wallet. Availability depends on your country and the provider.
+        Use Privy to buy USDC by card or bank transfer, or send crypto from another network or exchange. You’ll receive USDC on Solana. Availability depends on your country and the provider.
       </p>
       <button
         type="button"

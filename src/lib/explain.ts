@@ -86,7 +86,7 @@ export interface Explanation {
 }
 
 export const DISCLAIMER =
-  "Not investment advice. Facts from the sources shown; a headline next to a move does not prove it caused the move.";
+  "A headline may be unrelated to the price change. This is not investment advice.";
 
 /** SPDR sector ETFs, keyed by Yahoo Finance sector names (a fixed definition). */
 const SECTOR_ETF: Record<string, string> = {
@@ -433,8 +433,8 @@ async function explainMoverUncached(rwaId: string): Promise<Explanation | null> 
         title: withMarket
           ? `Moved with the market: within ${WITH_BENCHMARK_PP} point of the S&P 500`
           : withSector
-            ? `Moved with its sector (${sector}), not the whole market`
-            : `Moved on its own: ${Math.abs(diff).toFixed(1)} points ${diff >= 0 ? "above" : "below"} the S&P 500`,
+            ? `The return was close to that of the ${sector} ETF (${sectorEtf})`
+            : `The return was ${Math.abs(diff).toFixed(1)} percentage points ${diff >= 0 ? "above" : "below"} the S&P 500`,
         evidence,
       },
     });
@@ -444,10 +444,10 @@ async function explainMoverUncached(rwaId: string): Promise<Explanation | null> 
   if (tokenMove != null) {
     const evidence: Evidence[] = [{ label: `Token ${lead.symbol} ${pct(tokenMove)} over 24 hours`, source: "CoinGecko" }];
     if (stockMove) {
-      evidence.push({ label: `Real ${ticker} ${pct(stockMove.pct)} ${windowText(stockMove)}`, source: stockMove.source, at: stockMove.at });
+      evidence.push({ label: `${ticker} shares ${pct(stockMove.pct)} ${windowText(stockMove)}`, source: stockMove.source, at: stockMove.at });
     }
     if (lead.gapPct != null) {
-      evidence.push({ label: `Token is ${pct(lead.gapPct, 2)} vs the real price now`, source: `CoinGecko and ${realQuote?.source ?? "real price"}` });
+      evidence.push({ label: `Current price gap ${pct(lead.gapPct, 2)}`, source: `CoinGecko and ${realQuote?.source ?? "share price"}` });
     }
     const apart = stockMove != null && Math.abs(tokenMove - stockMove.pct) > SESSION_GAP_PP;
     if (apart) {
@@ -455,7 +455,7 @@ async function explainMoverUncached(rwaId: string): Promise<Explanation | null> 
         rank: 88,
         reason: {
           kind: "session",
-          title: `The token moved ${Math.abs(tokenMove - stockMove!.pct).toFixed(1)} points ${tokenMove > stockMove!.pct ? "more" : "less"} than the real stock${phase === "regular" ? "" : `; ${PHASE_TEXT[phase]}, while the token keeps trading`}`,
+          title: `The token and share returns differed by ${Math.abs(tokenMove - stockMove!.pct).toFixed(1)} percentage points${phase === "regular" ? "" : `; ${PHASE_TEXT[phase]}, while the token keeps trading`}`,
           evidence,
         },
       });
@@ -464,7 +464,7 @@ async function explainMoverUncached(rwaId: string): Promise<Explanation | null> 
         rank: 35,
         reason: {
           kind: "session",
-          title: `The token tracked the real stock; ${PHASE_TEXT[phase]}, and the token keeps trading`,
+          title: `The token is still trading while ${PHASE_TEXT[phase]}`,
           evidence,
         },
       });
@@ -498,11 +498,11 @@ async function explainMoverUncached(rwaId: string): Promise<Explanation | null> 
     const above = lead.gapPct >= 0;
     actions.push({
       kind: "gap",
-      title: `${lead.symbol} trades ${Math.abs(lead.gapPct).toFixed(2)}% ${above ? "above" : "below"} the real ${ticker}`,
+      title: `${lead.symbol} trades ${Math.abs(lead.gapPct).toFixed(2)}% ${above ? "above" : "below"} the ${ticker} share price`,
       detail:
         phase === "regular"
           ? `Buying the token now costs ${above ? "more" : "less"} than the stock's live price (${usd(realQuote.price)}).`
-          : `The stock last traded at ${usd(realQuote.price)}; ${PHASE_TEXT[phase]}, so the gap can close when it next opens.`,
+          : `The last share price was ${usd(realQuote.price)}. The gap may change when regular trading resumes.`,
       source: `CoinGecko and ${realQuote.source}`,
     });
   }
@@ -515,8 +515,8 @@ async function explainMoverUncached(rwaId: string): Promise<Explanation | null> 
       kind: "issuer",
       title: cheapest
         ? withGap.length > 1
-          ? `Cheapest of the ${withGap.length} liquid tokens: ${cheapest.symbol} (${cheapest.issuer ?? "issuer unknown"}), ${pct(cheapest.gapPct!, 2)} vs the real price`
-          : `Only liquid token of ${priced.length}: ${cheapest.symbol} (${cheapest.issuer ?? "issuer unknown"}), ${pct(cheapest.gapPct!, 2)} vs the real price`
+          ? `Cheapest of the ${withGap.length} liquid tokens: ${cheapest.symbol} (${cheapest.issuer ?? "issuer unknown"}), ${pct(cheapest.gapPct!, 2)} vs the share price`
+          : `Only liquid token of ${priced.length}: ${cheapest.symbol} (${cheapest.issuer ?? "issuer unknown"}), ${pct(cheapest.gapPct!, 2)} vs the share price`
         : `${priced.length} tokens track ${ticker ?? group.name}`,
       detail: `Most traded: ${mostTraded.symbol} (${mostTraded.issuer ?? "issuer unknown"}), ${compactUsd(mostTraded.volume24h ?? 0)} in 24 hours. Liquid means at least ${compactUsd(CHEAPEST_MIN_VOLUME_USD)} traded in 24 hours. Issuers differ in who may hold them.`,
       source: "CoinGecko",

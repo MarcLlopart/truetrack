@@ -22,9 +22,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "truetrack · what is really moving markets", template: "%s · truetrack" },
+  title: { default: "truetrack · Tokenised stocks and ETFs on Solana", template: "%s · truetrack" },
   description:
-    "What moved today among tokenised stocks and ETFs on Solana, and whether each token really tracks its stock. Market data from CoinGecko.",
+    "See which tokens moved today and compare their prices with the stocks and ETFs they track. Market data from CoinGecko.",
 };
 
 export const viewport: Viewport = {
@@ -68,7 +68,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </a>
             </span>
             <span>
-              Real stock prices: Alpaca (IEX), with Yahoo Finance as fallback ({IEX_ATTRIBUTION}). Trading sessions: Yahoo Finance
+              Share prices: Alpaca (IEX), with Yahoo Finance as fallback ({IEX_ATTRIBUTION}). Trading sessions: Yahoo Finance
             </span>
             <span>Tokenised stocks are tokens issued by third parties, not shares. Nothing here is investment advice.</span>
           </footer>

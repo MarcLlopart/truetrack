@@ -42,7 +42,7 @@ function ActionItem({ a }: { a: Action }) {
 }
 
 /**
- * "Why it moved / what you can do" for one mover, from the explainer
+ * "What might explain the move / what you can do" for one mover, from the explainer
  * (/api/explain/{rwaId}), loaded when the row opens. Until it answers (or if it
  * fails), the row's own price facts (`fallback`) are shown instead.
  */
@@ -68,7 +68,7 @@ export function WhyPanel({ rwaId, fallback, leadId }: { rwaId: string | null; fa
   if (!data) {
     return (
       <>
-        <h3 className="why-h">Price facts</h3>
+        <h3 className="why-h">Price changes</h3>
         <ul>
           {fallback.map((f) => (
             <li key={f}>{f}</li>
@@ -93,7 +93,7 @@ export function WhyPanel({ rwaId, fallback, leadId }: { rwaId: string | null; fa
 
   return (
     <>
-      <h3 className="why-h">Why it moved</h3>
+      <h3 className="why-h">What might explain the move</h3>
       <ol className="why-reasons">
         {data.why.map((r, i) => (
           <li key={i}>
