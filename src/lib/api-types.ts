@@ -93,3 +93,14 @@ export interface SwapExecuteResponse {
   totalInputAmount?: string;
   totalOutputAmount?: string;
 }
+
+export type TokenCandle = {
+  /** Unix seconds at the close of the candle, UTC. */
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+};
+
+export type CandleHistory = { candles: TokenCandle[]; hours: number };

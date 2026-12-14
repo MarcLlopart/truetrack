@@ -16,6 +16,8 @@ import { UNCONFIGURED_WALLET, WalletContext, type ConnectedWalletInfo, type Sola
 
 /** Public Privy app ID (not a secret). Without it the app still works read-only. */
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID?.trim() ?? "";
+// Wallet sign-in and Privy funding are configured independently.
+const PRIVY_FUNDING_ENABLED = process.env.NEXT_PUBLIC_PRIVY_FUNDING_ENABLED === "true";
 
 const solanaConnectors = toSolanaWalletConnectors({ shouldAutoConnect: true });
 
@@ -212,7 +214,7 @@ function PrivyBridge({ children }: { children: ReactNode }) {
       // Connect an extra wallet (e.g. Phantom to fund the Privy wallet) without signing in again.
       connectExternal: () => connectWallet({ walletChainType: "solana-only" }),
       signAndSendWith,
-      fundWithPrivy,
+      fundWithPrivy: PRIVY_FUNDING_ENABLED ? fundWithPrivy : null,
     }),
     [
       ready,

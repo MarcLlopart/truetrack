@@ -1,6 +1,6 @@
 "use client";
 
-import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { signedPct, usd } from "./fmt";
 
@@ -162,7 +162,14 @@ function Chart({
           </>
         ) : null}
         {band ? (
-          <rect x={m.l} y={Y(band[1])} width={W - m.l - m.r} height={Y(band[0]) - Y(band[1])} fill="var(--up)" opacity={0.1} />
+          <rect
+            x={m.l}
+            y={Y(band[1])}
+            width={W - m.l - m.r}
+            height={Y(band[0]) - Y(band[1])}
+            fill="var(--up)"
+            opacity={0.1}
+          />
         ) : null}
         {niceTicks(y0, y1).map((v) => (
           <g key={v}>
@@ -180,19 +187,43 @@ function Chart({
           </text>
         ))}
         {series.map((s) => (
-          <path key={s.key} d={path(s.key)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <path
+            key={s.key}
+            d={path(s.key)}
+            fill="none"
+            stroke={s.color}
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
         ))}
         {hp ? (
           <>
             <line x1={X(hp.t)} x2={X(hp.t)} y1={m.t} y2={H - m.b} stroke="var(--ink2)" opacity={0.5} />
             {series.map((s) =>
               hp[s.key] != null ? (
-                <circle key={s.key} cx={X(hp.t)} cy={Y(hp[s.key] as number)} r={4.5} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
+                <circle
+                  key={s.key}
+                  cx={X(hp.t)}
+                  cy={Y(hp[s.key] as number)}
+                  r={4.5}
+                  fill={s.color}
+                  stroke="var(--surface)"
+                  strokeWidth={2}
+                />
               ) : null,
             )}
           </>
         ) : null}
-        <rect x={0} y={0} width={W} height={H} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+        <rect
+          x={0}
+          y={0}
+          width={W}
+          height={H}
+          fill="transparent"
+          onPointerMove={onMove}
+          onPointerLeave={() => setHover(null)}
+        />
       </svg>
       {hp ? (
         <div className="chart-tip" style={{ left: tipLeft, top: 4 }}>
@@ -222,6 +253,15 @@ export function DriftCharts({
   /** Who supplied the real intraday prices (DriftResponse.sources.real). */
   realSource?: string | null;
 }) {
+  const [interactive, setInteractive] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [History, setHistory] = useState<typeof import("./TradingViewHistory").default | null>(null);
+  const fallback = useCallback(() => setFailed(true), []);
+  useEffect(() => {
+    if (points.length < 2) return;
+    import("./TradingViewHistory").then((module) => setHistory(() => module.default)).catch(fallback);
+  }, [points.length, fallback]);
+
   if (points.length < 2) return <p className="muted small">Not enough price history yet.</p>;
   const hasReal = points.some((p) => p.real != null);
   const gaps = points.filter((p) => p.gap != null).map((p) => p.gap!);
@@ -230,85 +270,108 @@ export function DriftCharts({
 
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <Chart
-        points={points}
-        sessions={sessions}
-        series={series}
-        height={220}
-        yFmt={(v) => (v >= 1000 ? v.toFixed(0) : v.toFixed(v % 1 ? 1 : 0))}
-        ariaLabel={`Hourly price of ${symbol}${hasReal ? ` and the ${ticker} share price` : ""}`}
-        tip={(p) => (
-          <>
-            <div className="r">
-              <span>Token {symbol}</span>
-              <span>{usd(p.token)}</span>
-            </div>
-            {hasReal ? (
-              <div className="r">
-                <span>{ticker} shares</span>
-                <span>{p.real != null ? usd(p.real) : "— (not trading)"}</span>
-              </div>
-            ) : null}
-            {p.gap != null ? (
-              <div className="r">
-                <span>Gap</span>
-                <span>{signedPct(p.gap)}</span>
-              </div>
-            ) : null}
-          </>
-        )}
-      />
-      <div className="legend">
+      <div className="legend" style={{ justifyContent: "space-between" }}>
         <span>
-          <i className="line" style={{ background: "var(--s1)" }} />
-          Token {symbol} (CoinGecko)
+          {History && interactive && !failed && <strong>TradingView · </strong>}
+          Token prices across issuers · CoinGecko
         </span>
-        {hasReal ? (
-          <span>
-            <i className="line" style={{ background: "var(--s2)" }} />
-            {ticker} shares{realSource ? ` (${realSource})` : ""}
-          </span>
-        ) : null}
-        {sessions.length ? (
-          <>
-            <span>
-              <i style={{ background: "var(--closed)", border: "1px solid var(--line)" }} />
-              Pre-market / after hours
-            </span>
-            <span>
-              <i style={{ background: "var(--closed2)", border: "1px solid var(--line)" }} />
-              US market closed
-            </span>
-          </>
-        ) : null}
+        {History && !failed && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setInteractive((value) => !value)}>
+            {interactive ? "Simple chart" : "TradingView chart"}
+          </button>
+        )}
       </div>
-
-      {gaps.length > 1 ? (
-        <div style={{ marginTop: 8 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
-            <h3>Gap to the share price</h3>
-            <span className="small ink2">
-              Shaded band = tracking (±0.5%). Range this week: {signedPct(Math.min(...gaps))} to {signedPct(Math.max(...gaps))}.
-            </span>
-          </div>
+      {History && interactive && !failed ? (
+        <History points={points} sessions={sessions} ticker={ticker} realSource={realSource} onError={fallback} />
+      ) : (
+        <>
           <Chart
             points={points}
             sessions={sessions}
-            series={[{ key: "gap", color: "var(--s1)", label: "Gap" }]}
-            height={140}
-            band={[-0.5, 0.5]}
-            zero
-            yFmt={(v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`}
-            ariaLabel={`Gap between ${symbol} and the ${ticker} share price, hourly`}
+            series={series}
+            height={220}
+            yFmt={(v) => (v >= 1000 ? v.toFixed(0) : v.toFixed(v % 1 ? 1 : 0))}
+            ariaLabel={`Hourly price of ${symbol}${hasReal ? ` and the ${ticker} share price` : ""}`}
             tip={(p) => (
-              <div className="r">
-                <span>Price gap</span>
-                <span>{p.gap != null ? signedPct(p.gap) : "— (not trading)"}</span>
-              </div>
+              <>
+                <div className="r">
+                  <span>Token price</span>
+                  <span>{usd(p.token)}</span>
+                </div>
+                {hasReal ? (
+                  <div className="r">
+                    <span>{ticker} shares</span>
+                    <span>{p.real != null ? usd(p.real) : "— (not trading)"}</span>
+                  </div>
+                ) : null}
+                {p.gap != null ? (
+                  <div className="r">
+                    <span>Gap</span>
+                    <span>{signedPct(p.gap)}</span>
+                  </div>
+                ) : null}
+              </>
             )}
           />
-        </div>
-      ) : null}
+          <div className="legend">
+            <span>
+              <i className="line" style={{ background: "var(--s1)" }} />
+              Combined token price (CoinGecko)
+            </span>
+            {hasReal ? (
+              <span>
+                <i className="line" style={{ background: "var(--s2)" }} />
+                {ticker} shares{realSource ? ` (${realSource})` : ""}
+              </span>
+            ) : null}
+            {sessions.length ? (
+              <>
+                <span>
+                  <i style={{ background: "var(--closed)", border: "1px solid var(--line)" }} />
+                  Pre-market / after hours
+                </span>
+                <span>
+                  <i style={{ background: "var(--closed2)", border: "1px solid var(--line)" }} />
+                  US market closed
+                </span>
+              </>
+            ) : null}
+          </div>
+
+          {gaps.length > 1 ? (
+            <div style={{ marginTop: 8 }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 4 }}>
+                <h3>Gap to the share price</h3>
+                <span className="small ink2">
+                  Shaded band = tracking (±0.5%). Range this week: {signedPct(Math.min(...gaps))} to{" "}
+                  {signedPct(Math.max(...gaps))}.
+                </span>
+              </div>
+              <Chart
+                points={points}
+                sessions={sessions}
+                series={[{ key: "gap", color: "var(--s1)", label: "Gap" }]}
+                height={140}
+                band={[-0.5, 0.5]}
+                zero
+                yFmt={(v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`}
+                ariaLabel={`Gap between ${symbol} and the ${ticker} share price, hourly`}
+                tip={(p) => (
+                  <div className="r">
+                    <span>Price gap</span>
+                    <span>{p.gap != null ? signedPct(p.gap) : "— (not trading)"}</span>
+                  </div>
+                )}
+              />
+            </div>
+          ) : null}
+        </>
+      )}
+      {hasReal && points.some((point) => point.session === "closed") && (
+        <p className="small muted">
+          Tokens can move while the US market is closed. We leave the share price and gap blank during those hours.
+        </p>
+      )}
     </div>
   );
 }

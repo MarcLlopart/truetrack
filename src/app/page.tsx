@@ -4,14 +4,14 @@ import { Suspense } from "react";
 
 import { DaySummary } from "@/components/home/DaySummary";
 import { KeyDates, KeyDatesSkeleton } from "@/components/home/KeyDates";
-import { shortIssuer } from "@/components/ui/fmt";
+import { shortIssuer, utcTime } from "@/components/ui/fmt";
 import { type MoverItem, MoversTabs } from "@/components/ui/Movers";
 import { TokenLogo } from "@/components/ui/TokenLogo";
 import { GapBadge, SourceLine } from "@/components/ui/truth";
 import { WalletButton } from "@/components/wallet/WalletButton";
 
 import { getStory, type Story } from "./story/_data/story";
-import { indexMoves, marketSession, sentiment } from "./_data/home";
+import { indexMoves, leadComparison, marketSession, sentiment } from "./_data/home";
 import { furthestFromReal, getSnapshot, type Group, movers, shortName, type Snapshot } from "./_data/snapshot";
 
 /*
@@ -101,7 +101,9 @@ async function Today() {
     <>
       <DaySummary
         date={new Date(snap.fetchedAt).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
+        lead={leadComparison(snap)}
         headline={story?.headline ?? null}
+        headlineAt={story?.fetchedAt ?? null}
         sentiment={sentiment(snap)}
         session={marketSession(snap)}
         indexes={indexMoves(snap)}
@@ -165,7 +167,10 @@ async function Today() {
                       <TokenLogo src={r.image} label={r.ticker ?? r.symbol} size={24} />
                       <b>{shortName(r.display)}</b> <span className="muted small">{r.symbol}</span>
                     </span>
-                    <GapBadge gapPct={r.gapPct} basisDiffers={r.basisDiffers} />
+                    <span className="far-gap">
+                      <GapBadge gapPct={r.gapPct} basisDiffers={r.basisDiffers} />
+                      {r.real ? <span className="muted">share {utcTime(r.real.asOf)}</span> : null}
+                    </span>
                   </Link>
                 ))}
               </>

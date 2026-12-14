@@ -5,10 +5,12 @@ import { useState } from "react";
 import styles from "./story.module.css";
 
 /**
- * Share the dated story permalink. Uses the system share sheet where the
- * browser has one, else copies the link. The image is the story's OG image.
+ * Saving the image comes first: it keeps the date, sources and finding after the
+ * live page has moved on. The link always opens the latest story (stories are not
+ * archived), so it is labelled that way. Uses the system share sheet where the
+ * browser has one, else copies the link.
  */
-export function ShareButtons({ path, text, imagePath }: { path: string; text: string; imagePath: string }) {
+export function ShareButtons({ path, text, imagePath, date }: { path: string; text: string; imagePath: string; date: string }) {
   const [copied, setCopied] = useState(false);
 
   const url = () => new URL(path, window.location.origin).toString();
@@ -17,7 +19,7 @@ export function ShareButtons({ path, text, imagePath }: { path: string; text: st
     const link = url();
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "truetrack · Daily story", text, url: link });
+        await navigator.share({ title: "truetrack · Latest daily story", text, url: link });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -45,18 +47,18 @@ export function ShareButtons({ path, text, imagePath }: { path: string; text: st
 
   return (
     <div className={styles.share}>
-      <button type="button" className="btn btn-primary btn-sm" onClick={share}>
-        Share
+      <a className="btn btn-primary btn-sm" href={imagePath} download={`truetrack-story-${date}.png`}>
+        Save image
+      </a>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={share}>
+        Share latest story
       </button>
       <button type="button" className="btn btn-secondary btn-sm" onClick={post}>
         Post on X
       </button>
-      <button type="button" className="btn btn-secondary btn-sm" onClick={copy} aria-live="polite">
-        {copied ? "Link copied" : "Copy link"}
+      <button type="button" className="btn btn-ghost btn-sm" onClick={copy} aria-live="polite">
+        {copied ? "Link copied" : "Copy latest story link"}
       </button>
-      <a className="btn btn-ghost btn-sm" href={imagePath} download={`truetrack-story.png`}>
-        Save image
-      </a>
     </div>
   );
 }

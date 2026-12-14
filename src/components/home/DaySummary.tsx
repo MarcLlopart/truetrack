@@ -1,18 +1,47 @@
 import Link from "next/link";
 
-import type { IndexMove, MarketSession, Sentiment } from "@/app/_data/home";
+import type { IndexMove, LeadComparison, MarketSession, Sentiment } from "@/app/_data/home";
 
-import { int, usdCompact, utcTime } from "../ui/fmt";
-import { Change, SourceLine } from "../ui/truth";
+import { int, shortIssuer, signedPct, usd, usdCompact, utcDateTime, utcTime } from "../ui/fmt";
+import { Change, GapBadge, SESSION_LABEL, SourceLine } from "../ui/truth";
+
+/** "still close to" / "1.20% below": where the token sits against the share. */
+function gapWords(gap: number): string {
+  if (Math.abs(gap) < 0.5) return `still close to the share price (${signedPct(gap)})`;
+  return `${Math.abs(gap).toFixed(2)}% ${gap >= 0 ? "above" : "below"} the share price`;
+}
+
+function leadHeadline(l: LeadComparison): string {
+  if (l.kind === "quiet") return `${l.tracking.good} of ${l.tracking.n} actively traded tokens stayed within 0.5% of their share price.`;
+  if (l.kind === "opposite") return `${l.name} moved in opposite directions. Its token is ${gapWords(l.gapPct)}.`;
+  if (l.kind === "gap") return `${l.name}'s token is ${gapWords(l.gapPct)}.`;
+  const move = (v: number) => `${v >= 0 ? "rose" : "fell"} ${Math.abs(v).toFixed(2)}%`;
+  return `${l.name}'s token ${move(l.token.change24h)} in 24h while the share ${move(l.share.changePct)} since its close.`;
+}
+
+/** "Fri 11 Dec" */
+function shortDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** When the share quote was taken, saying "last trade" with the date when the market has been shut for a while. */
+function shareWhen(l: LeadComparison): string {
+  const session = SESSION_LABEL[l.share.session] ?? l.share.session;
+  if (l.share.stale) return `${l.share.session === "regular" ? "last close" : "last trade"} ${utcDateTime(l.share.asOf)}${l.share.session === "regular" ? "" : `, ${session}`}`;
+  return `${utcTime(l.share.asOf)}, ${session}`;
+}
 
 /**
- * The top-of-page daily summary: one plain line on the day, a sentiment label
- * computed from stated rules, and the day's key numbers. Every figure comes
- * from the market snapshot; the rules are visible on hover and on tap.
+ * The top-of-page daily summary. It leads with one token next to its share
+ * (both returns, the gap and both quote times); when no comparable quote exists
+ * it falls back to the story headline. Every figure comes from the market
+ * snapshot, and each headline carries the snapshot time it was built from.
  */
 export function DaySummary({
   date,
+  lead,
   headline,
+  headlineAt,
   sentiment,
   session,
   indexes,
@@ -25,7 +54,10 @@ export function DaySummary({
   realSources,
 }: {
   date: string;
+  lead: LeadComparison | null;
   headline: string | null;
+  /** Snapshot time behind `headline` (the story can be built from an earlier snapshot). */
+  headlineAt: string | null;
   sentiment: Sentiment | null;
   session: MarketSession | null;
   indexes: IndexMove[];
@@ -40,6 +72,7 @@ export function DaySummary({
   const ruleTitle = sentiment
     ? `${sentiment.signals.map((s) => `${s.label}: ${s.value} (${s.sign > 0 ? "+1" : s.sign < 0 ? "−1" : "0"}; ${s.rule})`).join("\n")}\n\n${sentiment.rule}`
     : undefined;
+  const ix = indexes.filter((i) => i.changePct != null);
 
   return (
     <section className="card card-pad summary" aria-labelledby="summary-title">
@@ -52,9 +85,67 @@ export function DaySummary({
         ) : null}
       </div>
 
-      <h2 id="summary-title" className="summary-line">
-        {headline ?? "Tokenised stocks and ETFs on Solana, today."}
-      </h2>
+      {lead ? (
+        <div className="lead">
+          <div className="lead-text">
+            <h2 id="summary-title" className="summary-line">
+              {leadHeadline(lead)}
+            </h2>
+            <p className="small muted" style={{ marginTop: 6 }}>
+              {lead.kind === "quiet" ? `Most traded example: ${lead.name} · ` : ""}
+              {lead.token.symbol} · {shortIssuer(lead.token.issuer)} · {lead.ticker}{" "}
+              {lead.share.stale ? `last ${lead.share.session === "regular" ? "close" : "trade"} ${shortDay(lead.share.asOf)}` : SESSION_LABEL[lead.share.session] ?? ""} · snapshot{" "}
+              {utcTime(fetchedAt)}
+            </p>
+          </div>
+          <div className="lead-stats">
+            <div className="kpi">
+              <div className="l">Token · {lead.token.symbol}</div>
+              <div className="v">
+                <Change pct={lead.token.change24h} />
+              </div>
+              <div className="h">Past 24 hours · {usd(lead.token.price)}</div>
+            </div>
+            <div className="kpi">
+              <div className="l">Share · {lead.ticker}</div>
+              <div className="v">
+                <Change pct={lead.share.changePct} />
+              </div>
+              <div className="h">
+                {lead.share.stale && lead.share.session === "regular"
+                  ? `Last close, ${shortDay(lead.share.asOf)}`
+                  : lead.share.stale
+                    ? `Last trade, ${shortDay(lead.share.asOf)}`
+                    : `Since the ${lead.share.session === "regular" ? "previous" : "latest"} close`}{" "}
+                · {usd(lead.share.price)}
+              </div>
+            </div>
+            <div className="kpi">
+              <div className="l">Price gap</div>
+              <div className="v">{signedPct(lead.gapPct)}</div>
+              <div className="h">Token {lead.gapPct >= 0 ? "above" : "below"} the share price</div>
+            </div>
+          </div>
+          <p className="small ink2 lead-note">
+            {lead.share.stale ? "The US market is shut, so the share price is its last available quote. " : ""}The two returns start at different times. The gap
+            compares the latest prices: token at {utcTime(lead.token.at)} (CoinGecko), share at{" "}
+            {shareWhen(lead)} ({lead.share.source}). <GapBadge gapPct={lead.gapPct} />{" "}
+            <Link href={`/asset/${lead.token.id}#chart`} className="link">
+              View {lead.name} chart →
+            </Link>{" · "}
+            <Link href={`/asset/${lead.token.id}#issuers`} className="link">
+              {lead.otherIssuers ? `Compare ${lead.name} issuers →` : `Open ${lead.name} →`}
+            </Link>
+          </p>
+        </div>
+      ) : (
+        <div>
+          <h2 id="summary-title" className="summary-line">
+            {headline ?? "Tokenised stocks and ETFs on Solana, today."}
+          </h2>
+          {headline && headlineAt ? <p className="small muted" style={{ marginTop: 6 }}>From the daily story · snapshot {utcTime(headlineAt)}</p> : null}
+        </div>
+      )}
 
       <div className="summary-meta">
         {sentiment ? (
@@ -102,16 +193,17 @@ export function DaySummary({
           <div className="v">{tracking.n ? `${tracking.good} of ${tracking.n}` : "—"}</div>
           <div className="h">{tracking.n ? "liquid tokens within 0.5%" : "share prices unavailable"}</div>
         </div>
-        {indexes.map((ix) => (
-          <div className="kpi" key={ix.ticker}>
-            <div className="l">{ix.label}</div>
-            <div className="v">
-              <Change pct={ix.changePct} />
-            </div>
-            <div className="h">{ix.ticker} since last close</div>
-          </div>
-        ))}
       </div>
+      {ix.length ? (
+        <p className="small ink2 index-line">
+          {ix.map((i, n) => (
+            <span key={i.ticker}>
+              {n ? " · " : ""}
+              {i.label} <Change pct={i.changePct} /> <span className="muted">({i.ticker} since last close)</span>
+            </span>
+          ))}
+        </p>
+      ) : null}
 
       <SourceLine at={fetchedAt} real={realSources ?? true} />
     </section>

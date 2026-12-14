@@ -66,7 +66,7 @@
     <tr><th>Field</th><th>Status</th><th>What we have / what's missing</th></tr>
     <tr><td>Project name</td><td><span class="pill done">Ready</span></td><td>truetrack</td></tr>
     <tr><td>One-line pitch</td><td><span class="pill done">Draft below</span></td><td>Review the draft.</td></tr>
-    <tr><td>Public GitHub repo</td><td><span class="pill todo">Private</span></td><td><a href="https://github.com/MarcLlopart/truetrack">MarcLlopart/truetrack</a> is <b>private</b>. Make it public (Settings → General → Danger zone → Change visibility). History was scanned: no keys in any commit.</td></tr>
+    <tr><td>Public GitHub repo</td><td><span class="pill done">Public</span></td><td><a href="https://github.com/MarcLlopart/truetrack">MarcLlopart/truetrack</a> is accessible without signing in.</td></tr>
     <tr><td>Demo video (≤ 3 min)</td><td><span class="pill todo">Not made</span></td><td>YouTube, Loom or X. Script below. Best recorded on the deployed site.</td></tr>
     <tr><td>Role of the Coingecko API</td><td><span class="pill done">Draft below</span></td><td>Endpoint list taken from the code.</td></tr>
     <tr><td>How it uses Solana</td><td><span class="pill done">Draft below</span></td><td>Wallet, onchain holdings and history, signed swaps, Blinks.</td></tr>
@@ -87,7 +87,7 @@
   <div class="card" style="margin-top:12px">
     <h3>What truetrack does that the recipe doesn't</h3>
     <ul>
-      <li><b>True or not:</b> token price vs the real stock (Alpaca IEX / Yahoo), with price-basis detection (e.g. NFLXon = 10 shares). Coingecko has no underlying price; this is our own layer.</li>
+      <li><b>Token vs share price:</b> compare the token with the share price (Alpaca IEX / Yahoo), with price-basis detection (e.g. NFLXon = 10 shares). Coingecko has no underlying price; this is our own layer.</li>
       <li><b>Closed-market drift:</b> what tokens did while the US market was shut.</li>
       <li><b>Why it moved:</b> ranked, sourced reasons (earnings, macro, news with stale-headline filtering, market vs sector) and factual "what you can do".</li>
       <li><b>Key dates</b> and the full economic calendar.</li>
@@ -110,7 +110,7 @@
   <h2>Demo video (≤ 3 min): suggested script</h2>
   <ol>
     <li><b>0:00–0:15 Hook:</b> "Tokenised stocks trade 24/7 on Solana. Do they actually follow the real stock?" Today page, summary band.</li>
-    <li><b>0:15–0:50 True or not:</b> tracking meter, a token on a different price basis, closed-market drift on an asset page.</li>
+    <li><b>0:15–0:50 Token vs share price:</b> tracking meter, a token on a different price basis, closed-market drift on an asset page.</li>
     <li><b>0:50–1:25 Why it moved:</b> open "Why" on a mover: earnings, news with dates, vs market. Key dates and the calendar.</li>
     <li><b>1:25–2:10 Simulate and buy:</b> template → simulate (headline numbers, fan chart) → swap plan → sign in the wallet.</li>
     <li><b>2:10–2:40 Wallet:</b> connect, holdings, PnL and ROI; deposit.</li>
@@ -129,7 +129,7 @@
   <h2>What's missing</h2>
   <table>
     <tr><th>Item</th><th>Who</th><th>Notes</th></tr>
-    <tr><td>Repo public</td><td><span class="pill q">You</span></td><td>One click, required.</td></tr>
+    <tr><td>Repo public</td><td><span class="pill done">Verified</span></td><td>Checked signed out on 14 December 2026.</td></tr>
     <tr><td>Deploy</td><td><span class="pill q">You</span> + agent</td><td>Vercel account and import; agent prepares config and checks the live site.</td></tr>
     <tr><td>Demo video</td><td><span class="pill q">You</span></td><td>Record after deploy, using the script.</td></tr>
     <tr><td>README</td><td>Agent</td><td>"How Coingecko is used", "How Solana is used" and Screenshots are still placeholders.</td></tr>
@@ -149,7 +149,7 @@
 
   <h2>Suggested order</h2>
   <ol>
-    <li>Today: make the repo public; start A–D; create the Vercel project.</li>
+    <li>Today: start A–D; create the Vercel project.</li>
     <li>Today evening: deploy, smoke test, add the URL to Privy, one real swap.</li>
     <li>Tomorrow morning: record and upload the video; submit the form with the live URL.</li>
     <li>Before 23:59 UTC tomorrow: final README and screenshots, edit the submission if needed.</li>

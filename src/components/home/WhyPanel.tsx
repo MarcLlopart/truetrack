@@ -46,7 +46,18 @@ function ActionItem({ a }: { a: Action }) {
  * (/api/explain/{rwaId}), loaded when the row opens. Until it answers (or if it
  * fails), the row's own price facts (`fallback`) are shown instead.
  */
-export function WhyPanel({ rwaId, fallback, leadId }: { rwaId: string | null; fallback: string[]; leadId: string }) {
+export function WhyPanel({
+  rwaId,
+  fallback,
+  leadId,
+  gapLine = null,
+}: {
+  rwaId: string | null;
+  fallback: string[];
+  leadId: string;
+  /** One line on what the price gap measures, shown first in both states. */
+  gapLine?: string | null;
+}) {
   const [data, setData] = useState<Explanation | null>(null);
   const [state, setState] = useState<"loading" | "done" | "error">(rwaId ? "loading" : "error");
 
@@ -68,6 +79,7 @@ export function WhyPanel({ rwaId, fallback, leadId }: { rwaId: string | null; fa
   if (!data) {
     return (
       <>
+        {gapLine ? <p className="why-gap">{gapLine}</p> : null}
         <h3 className="why-h">Price changes</h3>
         <ul>
           {fallback.map((f) => (
@@ -91,8 +103,10 @@ export function WhyPanel({ rwaId, fallback, leadId }: { rwaId: string | null; fa
     );
   }
 
+
   return (
     <>
+      {gapLine ? <p className="why-gap">{gapLine}</p> : null}
       <h3 className="why-h">What might explain the move</h3>
       <ol className="why-reasons">
         {data.why.map((r, i) => (

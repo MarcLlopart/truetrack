@@ -142,7 +142,7 @@ export function MarketsTable({ rows }: { rows: MarketRow[] }) {
               {usdCompact(r.volume)}
             </span>
             <span className="col" style={{ width: 150 }}>
-              <GapBadge gapPct={r.gapPct} basisDiffers={r.basisDiffers} />
+              <GapBadge volume24h={r.volume} gapPct={r.gapPct} basisDiffers={r.basisDiffers} />
             </span>
           </div>
           <div className="end" style={{ minWidth: 86 }}>

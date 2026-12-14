@@ -4,7 +4,7 @@ import { cached } from "@/lib/cache";
 
 import { basisDiffers, mapToReference, referenceForRwa, type ReferenceMapping } from "./reference";
 import { getSolanaRwaIndex, type SolanaRwaIndex } from "./rwa-index";
-import type { DailyPrice, Venue } from "./api-types";
+import type { CandleHistory, DailyPrice, TokenCandle, Venue } from "./api-types";
 import type { AssetKind, TokenizedAsset } from "./types";
 
 /**
@@ -778,3 +778,23 @@ export const getSolanaTokenTrades = cached(getSolanaTokenTradesUncached, "getSol
 export const getCoinVenues = cached(getCoinVenuesUncached, "getCoinVenues", 600);
 export const getDailyPrices = cached(getDailyPricesUncached, "getDailyPrices", 3600);
 export const getCoinMarket = cached(getCoinMarketUncached, "getCoinMarket", 60);
+
+/** CoinGecko returns four-hour candles for seven days on the public plan. */
+async function tokenCandles(coinId: string): Promise<CandleHistory> {
+  const hourly = apiKey() !== undefined;
+  const rows = await orNotFound(cgFetch<number[][]>(`/coins/${encodeURIComponent(coinId)}/ohlc`, {
+    vs_currency: "usd",
+    days: 7,
+    ...(hourly ? { interval: "hourly" } : {}),
+  }));
+  const byTime = new Map<number, TokenCandle>();
+  for (const [ms, open, high, low, close] of rows ?? []) {
+    if (![ms, open, high, low, close].every(n => Number.isFinite(n) && n > 0)) continue;
+    if (high < Math.max(open, close) || low > Math.min(open, close)) continue;
+    const time = Math.floor(ms / 1000);
+    byTime.set(time, { time, open, high, low, close });
+  }
+  return { candles: [...byTime.values()].sort((a, b) => a.time - b.time), hours: hourly ? 1 : 4 };
+}
+
+export const getTokenCandles = cached(tokenCandles, "getTokenCandles", 900);

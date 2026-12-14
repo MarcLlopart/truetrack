@@ -22,10 +22,12 @@ const TIER_WORD: Record<GapTier, string> = { good: "Tracking", watch: "Watch", o
 export function GapBadge({
   gapPct,
   basisDiffers = false,
+  volume24h,
   missing = "No share price",
 }: {
   gapPct: number | null | undefined;
   basisDiffers?: boolean;
+  volume24h?: number | null;
   missing?: string;
 }) {
   if (basisDiffers) {
@@ -37,6 +39,13 @@ export function GapBadge({
   }
   const tier = gapTier(gapPct);
   if (!tier) return <span className="badge">{missing}</span>;
+  if (volume24h === 0) {
+    return (
+      <span className="badge" title="No trading volume reported in 24 hours. The last token price may be out of date.">
+        $0 vol · {signedPct(gapPct)}
+      </span>
+    );
+  }
   return (
     <span className={`badge ${tier}`}>
       {tier === "good" ? "✓" : "!"} {TIER_WORD[tier]} · {signedPct(gapPct)}

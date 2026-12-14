@@ -43,10 +43,23 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "traded", label: "Most traded" },
 ];
 
+/** Mobile summary under the name: the same labels as the desktop columns. */
 function realChip(m: MoverItem) {
-  if (m.realChange == null || !m.realSession) return null;
-  const arrow = m.realChange >= 0 ? "▲" : "▼";
-  return `Stock ${arrow}${Math.abs(m.realChange).toFixed(2)}% ${MOVE_WHEN[m.realSession] ?? ""}`;
+  const parts: string[] = [];
+  if (m.realChange != null && m.realSession) {
+    const arrow = m.realChange >= 0 ? "▲" : "▼";
+    parts.push(`Share since close ${arrow}${Math.abs(m.realChange).toFixed(2)}%`);
+  }
+  if (m.basisDiffers) parts.push("Price gap: basis differs");
+  else if (m.gapPct != null) parts.push(`Price gap ${signedPct(m.gapPct)}`);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** One line on what the price gap measures, shown at the top of the Why panel. */
+export function gapLine(m: Pick<MoverItem, "gapPct" | "basisDiffers" | "ticker" | "leadSymbol">): string | null {
+  if (m.basisDiffers) return `Price gap: ${m.leadSymbol} isn’t priced as one ${m.ticker ?? ""} share, so no gap is shown.`;
+  if (m.gapPct == null || !m.ticker) return null;
+  return `Price gap: ${m.leadSymbol} is ${Math.abs(m.gapPct).toFixed(2)}% ${m.gapPct >= 0 ? "above" : "below"} the latest ${m.ticker} share price. It compares the latest prices, not the two returns.`;
 }
 
 /** Facts already on the page, put side by side. No causes, no news: those need a cited source. */
@@ -78,9 +91,6 @@ function whyFacts(m: MoverItem): string[] {
       `Since the US close at ${utcTime(m.closed.closeAt)}, the tokens moved ${signedPct(m.closed.movePct)} ${SESSION_NOW[m.closed.nowSession] ?? ""}.`,
     );
   }
-  if (m.basisDiffers) out.push("One token and one share aren’t directly comparable.");
-  else if (m.gapPct != null)
-    out.push(`The most traded token is ${Math.abs(m.gapPct).toFixed(2)}% ${m.gapPct >= 0 ? "above" : "below"} the share price.`);
   return out;
 }
 
@@ -130,7 +140,7 @@ export function MoverRow({ m }: { m: MoverItem }) {
       </div>
       {open ? (
         <div className="why" id={panelId} role="region" aria-label={`Why ${m.name} moved`}>
-          <WhyPanel rwaId={m.rwaId ?? null} fallback={whyFacts(m)} leadId={m.leadId} />
+          <WhyPanel rwaId={m.rwaId ?? null} fallback={whyFacts(m)} leadId={m.leadId} gapLine={gapLine(m)} />
         </div>
       ) : null}
     </div>
@@ -158,7 +168,7 @@ export function MoversTabs({ lists, initial = "losers" }: { lists: Record<Tab, M
       </div>
       <div className="mover-row movers-head" aria-hidden>
         <span className="col-head">Stock</span>
-        <span className="col-head c-real">Stock</span>
+        <span className="col-head c-real">Share since close</span>
         <span className="col-head c-vol">Volume 24h</span>
         <span className="col-head c-gap">Price gap</span>
         <span className="col-head c-tok">Token 24h</span>

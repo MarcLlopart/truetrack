@@ -26,15 +26,13 @@ export function StoryUnavailable() {
   );
 }
 
+/** A dated link from an earlier day: say so plainly, then show the latest story below. */
 export function StoryNotArchived({ date, today }: { date: string; today: string }) {
   return (
-    <div className="card card-pad" style={{ maxWidth: 560 }}>
-      <h1 style={{ fontSize: 22 }}>No story available for {longDate(date)}</h1>
-      <p className="ink2" style={{ margin: "6px 0 14px" }}>
-        We only show the latest story, for {longDate(today)}.
-      </p>
-      <Link href="/story" className="btn btn-primary">
-        Read today&apos;s story
+    <div className="warnbox" role="status" style={{ maxWidth: 560, marginBottom: 14 }}>
+      <b>The story for {longDate(date)} isn&apos;t archived.</b> Stories are built from live prices. Below is the latest story, for {longDate(today)}.{" "}
+      <Link href="/story" className="link">
+        Latest story
       </Link>
     </div>
   );

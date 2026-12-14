@@ -573,6 +573,28 @@ body {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* Asset page: price check under the title, then the token's own figures in one row. */
+.price-check {
+  margin-top: 16px;
+}
+.asset-facts {
+  grid-template-columns: repeat(3, auto 1fr);
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.asset-facts dd {
+  text-align: left;
+}
+@media (max-width: 520px) {
+  .asset-facts {
+    grid-template-columns: auto 1fr;
+  }
+  .asset-facts dd {
+    text-align: right;
+  }
+}
 .warnbox {
   font-size: 13px;
   border-radius: var(--radius-sm);
@@ -790,6 +812,11 @@ a.list-row:hover {
   border: 1px solid var(--line);
   border-radius: 999px;
   box-shadow: var(--shadow);
+}
+@media (max-height: 580px) {
+  .sticky-cta {
+    position: static;
+  }
 }
 @media (min-width: 760px) {
   .sticky-cta {
@@ -1438,7 +1465,7 @@ main:focus {
   flex-wrap: wrap;
 }
 .summary-line {
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
@@ -1512,7 +1539,49 @@ details.how li {
 }
 @media (min-width: 760px) {
   .kpis {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Today: the opening comparison, headline beside its three numbers on desktop. */
+.lead {
+  display: grid;
+  gap: 10px;
+}
+.lead-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.lead-stats .kpi .v {
+  font-size: 17px;
+}
+.lead-note {
+  margin: 0;
+}
+@media (min-width: 960px) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+    column-gap: 20px;
+  }
+  .lead-note {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .lead-stats .kpi {
+    padding: 8px;
+  }
+  .lead-stats .kpi .h {
+    font-size: 11px;
+  }
+}
+.index-line {
+  margin: 0;
+}
+@media (max-width: 759px) {
+  .summary-meta .spacer {
+    display: none;
   }
 }
 .kpi {
@@ -1632,9 +1701,7 @@ details.how li {
   background: var(--surface2);
   border-radius: 6px;
   padding: 1px 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 .why-toggle {
   width: 52px;
@@ -1687,6 +1754,14 @@ details.how li {
   align-items: center;
   gap: 8px;
   padding: 6px 0;
+}
+.far-gap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .far-name {
   min-width: 0;
@@ -1754,6 +1829,10 @@ details.how li {
 }
 .key-dates .how {
   margin-top: 6px;
+}
+.why-gap {
+  margin: 0 0 8px;
+  color: var(--ink);
 }
 .why-h {
   font-size: 12px;

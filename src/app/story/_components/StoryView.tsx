@@ -24,7 +24,9 @@ export function longDate(date: string): string {
 export function StoryCard({ story }: { story: Story }) {
   return (
     <article className={styles.card} aria-labelledby="story-headline">
-      <div className={styles.date}>{longDate(story.date)} · What moved</div>
+      <div className={styles.date}>
+        {longDate(story.date)} · What moved · snapshot {utcTime(story.fetchedAt)}
+      </div>
       <h1 id="story-headline" className={styles.headline}>
         {story.headline}
       </h1>
@@ -46,7 +48,7 @@ export function StoryCard({ story }: { story: Story }) {
             true<i>track</i>
           </span>
           <br />
-          /story/{story.date}
+          Latest story: /story
         </div>
         <div style={{ textAlign: "right" }}>
           <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer">
@@ -63,14 +65,18 @@ export function StoryCard({ story }: { story: Story }) {
 }
 
 export function StoryView({ story }: { story: Story }) {
-  const path = `/story/${story.date}`;
-  const shareText = `${story.headline} ${story.facts.slice(0, 2).map(factText).join(". ")}.`;
+  // The link opens the latest story; the text and saved image carry this edition's date.
+  const path = "/story";
+  const shareText = `${longDate(story.date)}: ${story.headline} ${story.facts.slice(0, 2).map(factText).join(". ")}.`;
   return (
     <div className={styles.layout}>
       <div>
         <StoryCard story={story} />
-        <ShareButtons path={path} text={shareText} imagePath="/story/opengraph-image" />
+        <ShareButtons path={path} text={shareText} imagePath={`/story/${story.date}/opengraph-image`} date={story.date} />
         <p className="muted small" style={{ marginTop: 10 }}>
+          Save the image to keep this edition: it shows the date, the sources and the finding. The link always opens the latest story.
+        </p>
+        <p className="muted small" style={{ marginTop: 6 }}>
           Unless stated otherwise, changes are for Solana token prices over the past 24 hours.
         </p>
       </div>
@@ -137,7 +143,10 @@ export function StoryView({ story }: { story: Story }) {
                 <span>
                   <b>{shortName(r.display)}</b> <span className="muted small">{r.symbol}</span>
                 </span>
-                <GapBadge gapPct={r.gapPct} basisDiffers={r.basisDiffers} />
+                <span className={styles.num}>
+                  <GapBadge gapPct={r.gapPct} basisDiffers={r.basisDiffers} />
+                  {r.real ? <span className="muted small"> share {utcTime(r.real.asOf)}</span> : null}
+                </span>
               </Link>
             ))
           ) : (

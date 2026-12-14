@@ -106,21 +106,41 @@ export function Simulator() {
         // "Simulate with it" links (e.g. from a mover's explanation) arrive as ?add=<coinId>.
         const addId = new URLSearchParams(window.location.search).get("add");
         const toAdd = addId ? list.find((a) => a.id === addId) : undefined;
+        let activeIdx = saved ? saved.active : 0;
         if (toAdd) {
+          // Asset pages and mover rows link here with the exact token (issuer) to add.
           const base = restoredPlans ?? [newPlan([])];
-          const activeIdx = saved ? saved.active : 0;
           const target = base[activeIdx];
-          const has = target.picks.some((k) => (k.asset.rwaId ?? k.asset.id) === (toAdd.rwaId ?? toAdd.id));
-          if (!has && target.picks.length < MAX_ASSETS) {
-            const picks = [...target.picks, { asset: toAdd, weight: 0 }];
-            const updated = { ...target, picks: picks.map((k) => ({ ...k, weight: 1 / picks.length })) };
-            restoredPlans = base.map((p, i) => (i === activeIdx ? updated : p));
+          const sameUnderlying = (k: { asset: { id: string; rwaId: string | null } }) =>
+            (k.asset.rwaId ?? k.asset.id) === (toAdd.rwaId ?? toAdd.id);
+          const existing = target.picks.find(sameUnderlying);
+          let updated: Plan | null = null;
+          if (existing && existing.asset.id !== toAdd.id) {
+            // Same stock from another issuer: switch to the issuer the visitor came from, keeping the weight.
+            updated = { ...target, picks: target.picks.map((k) => (k === existing ? { ...k, asset: toAdd } : k)) };
+          } else if (!existing && target.picks.length < MAX_ASSETS) {
+            // Give the new asset an equal share and scale the saved weights down, keeping their proportions.
+            const share = 1 / (target.picks.length + 1);
+            const total = target.picks.reduce((a, k) => a + k.weight, 0);
+            const scaled = target.picks.map((k) => ({ ...k, weight: total > 0 ? (k.weight / total) * (1 - share) : share }));
+            updated = { ...target, picks: [...scaled, { asset: toAdd, weight: share }] };
+          }
+          if (updated) {
+            const next = updated;
+            restoredPlans = base.map((p, i) => (i === activeIdx ? next : p));
+          } else if (!existing && base.length < MAX_PLANS) {
+            // The active portfolio is full: start a new one with this asset, leaving saved ones as they were.
+            const fresh = { ...newPlan(base, target), picks: [{ asset: toAdd, weight: 1 }] };
+            restoredPlans = [...base, fresh];
+            activeIdx = restoredPlans.length - 1;
+          } else {
+            restoredPlans = base;
           }
           window.history.replaceState(null, "", window.location.pathname);
         }
         if (restoredPlans) {
           setPlans(restoredPlans);
-          setActiveId(restoredPlans[saved ? saved.active : 0].id);
+          setActiveId(restoredPlans[activeIdx].id);
         }
         if (saved) setSettings(saved.settings);
         setRestored(true);

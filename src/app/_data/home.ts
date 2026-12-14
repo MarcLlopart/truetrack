@@ -1,6 +1,6 @@
 import "server-only";
 
-import { LIQUID_USD, type Row, type Snapshot } from "./snapshot";
+import { LIQUID_USD, type Row, shortName, type Snapshot } from "./snapshot";
 
 /**
  * Home-page summary numbers, all derived from the market snapshot (CoinGecko
@@ -121,4 +121,91 @@ export function marketSession(s: Snapshot): MarketSession | null {
   if (age > 90 * 60_000) return { label: "US market closed", tone: "closed", asOf: spy.asOf };
   if (spy.session === "regular") return { label: "US market open", tone: "open", asOf: spy.asOf };
   return { label: spy.session === "pre" ? "US pre-market" : "US after hours", tone: "extended", asOf: spy.asOf };
+}
+
+/**
+ * The opening comparison on Today: one liquid token next to its share, built
+ * only from the snapshot. Null when no token has a comparable share quote, so
+ * the page falls back to the recap.
+ */
+export type LeadComparison = {
+  /** opposite / diverged: the two recent returns disagree; quiet: lead with how many tokens track; gap: just the price gap. */
+  kind: "opposite" | "diverged" | "quiet" | "gap";
+  name: string;
+  ticker: string;
+  token: { id: string; symbol: string; issuer: string | null; price: number; change24h: number; at: string };
+  share: {
+    price: number;
+    changePct: number;
+    session: "regular" | "pre" | "post";
+    asOf: string;
+    source: string;
+    closeSource: string | null;
+    /** The share quote is over 90 minutes older than the snapshot (market shut): label it as the last trade. */
+    stale: boolean;
+  };
+  gapPct: number;
+  /** Other issuers' tokens of the same stock, for "Compare issuers". */
+  otherIssuers: number;
+  /** How many actively traded tokens are within 0.5% of the share price. */
+  tracking: { good: number; n: number };
+};
+
+const MAX_QUOTE_AGE_MS = 4 * 24 * 3600_000;
+const STALE_QUOTE_MS = 90 * 60_000;
+const RECENT_QUOTE_MS = 24 * 3600_000;
+
+export function leadComparison(s: Snapshot): LeadComparison | null {
+  const now = Date.parse(s.fetchedAt);
+  const candidates = s.groups.filter((g) => {
+    const r = g.lead;
+    return (
+      g.volume >= LIQUID_USD &&
+      g.ticker &&
+      r.price != null &&
+      r.change24h != null &&
+      r.gapPct != null &&
+      !r.basisDiffers &&
+      r.real?.changePct != null &&
+      now - Date.parse(r.real.asOf) <= MAX_QUOTE_AGE_MS
+    );
+  });
+  if (!candidates.length) return null;
+  // Prefer stocks with a second issuer, so "Compare issuers" has something to compare.
+  const pool = candidates.some((g) => g.tokens.length > 1) ? candidates.filter((g) => g.tokens.length > 1) : candidates;
+  // Contrasting the two returns only makes sense when the share's move is recent: a
+  // Friday close set against a Monday 24h token move would mislead.
+  const recent = (g: (typeof pool)[number]) => now - Date.parse(g.lead.real!.asOf) <= RECENT_QUOTE_MS;
+  const spread = (g: (typeof pool)[number]) => (recent(g) ? Math.abs(g.lead.change24h! - g.lead.real!.changePct!) : 0);
+  const opposite = (g: (typeof pool)[number]) =>
+    recent(g) &&
+    Math.sign(g.lead.change24h!) !== Math.sign(g.lead.real!.changePct!) &&
+    Math.abs(g.lead.change24h!) >= 0.5 &&
+    Math.abs(g.lead.real!.changePct!) >= 0.5;
+  const ranked = [...pool].sort((a, b) => Number(opposite(b)) - Number(opposite(a)) || spread(b) - spread(a) || b.volume - a.volume);
+  let pick = ranked[0];
+  let kind: LeadComparison["kind"] = opposite(pick) ? "opposite" : spread(pick) >= 1 ? "diverged" : "quiet";
+  // On a quiet day lead with the most traded comparable stock instead of a tiny difference.
+  if (kind === "quiet") pick = [...pool].sort((a, b) => b.volume - a.volume)[0];
+  if (kind === "quiet" && !s.tracking.n) kind = "gap";
+  const r = pick.lead;
+  const real = r.real!;
+  return {
+    kind,
+    name: shortName(pick.name),
+    ticker: pick.ticker!,
+    token: { id: r.id, symbol: r.symbol, issuer: r.issuer, price: r.price!, change24h: r.change24h!, at: s.fetchedAt },
+    share: {
+      price: real.price,
+      changePct: real.changePct!,
+      session: real.session,
+      asOf: real.asOf,
+      source: real.source,
+      closeSource: real.closeSource,
+      stale: now - Date.parse(real.asOf) > STALE_QUOTE_MS,
+    },
+    gapPct: r.gapPct!,
+    otherIssuers: pick.tokens.length - 1,
+    tracking: { good: s.tracking.good, n: s.tracking.n },
+  };
 }

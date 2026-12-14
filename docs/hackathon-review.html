@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>truetrack · Prize review & quick wins</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#192725;font:16px/1.53 system-ui,sans-serif}main{max-width:1070px;margin:auto;padding:28px 5% 60px}header,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #bec9c3;padding-bottom:18px}strong.logo{font-size:23px;letter-spacing:-1px}a{color:#05655a;text-underline-offset:4px}small,.tag,nav,button,summary{font-size:13px;font-weight:650}.tag,small{letter-spacing:.065em;text-transform:uppercase;color:#46605b}h1,h2,h3,p{margin:0}h1{font:normal clamp(40px,6.6vw,76px)/1.01 Georgia;letter-spacing:-.05em;max-width:830px;margin:15px 0 22px}h2{font:normal 35px/1.15 Georgia;letter-spacing:-.035em;margin:8px 0 18px}h3{font-size:19px;letter-spacing:-.02em;line-height:1.28;margin-bottom:9px}p+p{margin-top:12px}.lead{font-size:19px;max-width:760px}section{margin-top:44px}.split,.numbers{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.numbers{grid-template-columns:repeat(3,1fr);margin:22px 0}.box,.dark,details{border-radius:16px;background:#fff;border:1px solid #daded6;padding:22px}.dark{background:#122e2b;color:#fcfcf4;padding:clamp(18px,4vw,36px)}.dark small,.dark a,.dark .tag{color:#b6dfcf}.dark h2{max-width:670px}.numbers div{padding:15px;border:1px solid #46716a;border-radius:12px}.numbers b{display:block;font:normal clamp(27px,4vw,42px)/1.4 Georgia}.numbers span,footer,.hint{font-size:14px}.numbers span{color:#c6dbd5}.accent{color:#9df2c7}.minus{color:#ffb7a3}.source{font-size:13px;opacity:.86;margin-top:18px}.box{margin-top:14px}.warn{background:#ffead1;border-color:#edd0af}.tag{display:block;margin-bottom:8px}.item{display:grid;grid-template-columns:104px auto;gap:18px;padding:20px 0;border-top:1px solid #c7d1ca}.item p{font-size:15px}.item small{font-size:11px}.item label{cursor:pointer;display:flex;gap:8px;font-size:14px;font-weight:700;align-items:start}.item:has(:checked) h3{text-decoration:line-through;color:#66736c}input{width:18px;height:18px;accent-color:#057663;margin:2px 0}button{background:white;border:1px solid #bdcbc3;border-radius:30px;padding:9px 16px;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#135c51;color:white}.tools{margin:17px 0}summary{cursor:pointer;color:#16665c;font-size:16px}details{margin-top:12px}details p{padding:10px 0 0}.proof{margin-top:10px;color:#22645b}footer{margin-top:36px;border-top:1px solid #bbc9c1;padding-top:20px}li{margin-bottom:13px}ol{padding-left:22px}[hidden]{display:none!important}@media(max-width:650px){.split,.numbers{grid-template-columns:1fr}.numbers div{padding:10px 14px}.numbers b{float:right}.item{grid-template-columns:1fr;gap:8px}.item label{align-items:center}.item small{margin-left:8px}nav{gap:16px}}@media print{.tools,nav{display:none}.item[hidden]{display:grid!important}.dark{background:white;color:black}.dark *{color:black!important}.item,.box,.dark{break-inside:avoid}details>*{display:block}}
+</style>
+<main>
+<header><strong class="logo">true<span style="color:#087968">track</span> / review</strong><nav><a href="#case">Example</a><a href="#wins">Quick wins</a><a href="#judges">Judging</a><a href="#demo">Demo</a></nav><small>14 Dec 2026</small></header>
+<section><small>Long Tail · Analytics, Data &amp; Media</small>
+<h1>A credible contender.<br>Lead with the price gap.</h1>
+<p class="lead">I’d shortlist truetrack for a closer look. I wouldn’t predict a top-three finish yet. The best reason to come back is buried below a familiar market recap. A Solana holder wants to know <b>“How close is my token to the share price, and does another issuer track it better?”</b></p>
+<div class="split"><div class="box"><span class="tag">What gives it a chance</span>CoinGecko already provides a tokenised stocks example. Comparing issuers against an independent share price, showing market hours and checking Solana liquidity gives a holder a reason to use this product instead of a token list.</div>
+<div class="box warn"><span class="tag">What could cost a prize</span>Judges can see conflicting returns, different headlines and an expiring story link before they see the explanation. The <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/">official listing</a> showed 608 submissions when checked. Five places receive prizes, only three include USDC. I haven’t ranked the other entries.</div></div></section>
+<section class="dark" id="case"><small>Proposed first screen · observed example</small>
+<h2>Roblox moved in opposite directions. Its token was still close to the share price.</h2>
+<p>RBLX · Backpack Securities · US pre-market</p>
+<div class="numbers"><div><small>Token</small><b class="minus">−3.44%</b><span>Past 24 hours</span></div><div><small>Share</small><b class="accent">+4.20%</b><span>Since the previous close</span></div><div><small>Price gap</small><b>−0.25%</b><span>Token below the share price</span></div></div>
+<p>The two returns start at different times. The gap compares the latest prices. A token can fall over 24 hours and still trade close to its share.</p>
+<p><a href="https://truetrack.markllopart.workers.dev/asset/roblox-backpack-securities">Compare Roblox issuers ↗</a></p>
+<p class="source">Historical example from the deployed Today screen on 14 Dec, 12:45 UTC. <a href="https://www.coingecko.com/">Data provided by CoinGecko</a> · Share prices via Yahoo Finance. The live link updates. Never hard-code this example into the app.</p></section>
+<div class="box"><span class="tag">How to choose the next example</span>Use the most traded token for each stock. Pick a liquid one with a comparable share quote and a second issuer. Show both quote times. If prices are stale, say “Last close” with the date or hide the comparison. On a quiet day, lead with how many tokens stayed close. In this snapshot, 19 of 20 were within 0.5%. That’s useful even without a dramatic outlier. <a href="https://www.coingecko.com/">CoinGecko</a> · Yahoo Finance.</div>
+<section id="wins"><small>Prioritised worklist · estimates for one developer</small><h2>What I’d change first</h2>
+<p>Protect the submission first. Then spend the first hour on the comparison, the asset page and the recording. The estimates cover hands-on edits only. Allow extra time for deployment, recording and testing.</p>
+<div class="row tools"><nav id="filters"><button data-filter="all" aria-pressed="true">All</button><button data-filter="submit">Submission</button><button data-filter="app">Frontend</button><button data-filter="later">If time allows</button></nav><span id="count" aria-live="polite"></span></div>
+<div id="items"></div>
+<noscript>Enable JavaScript to use the interactive task list.</noscript></section>
+<section id="judges"><small>My assessment against the <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/">published criteria</a></small><h2>Where it earns a second look</h2>
+<div class="split">
+<div class="box"><span class="tag">Usefulness · promising</span><h3>One specific repeat user</h3>A holder checks the token after US markets close, then compares issuers before adding to a position. A daily scoreboard of price gaps gives that person a reason to return. The economic calendar is useful further down.</div>
+<div class="box"><span class="tag">CoinGecko · strongest</span><h3>The data drives the answer</h3>RWA mappings connect issuers. Token prices, history and trading depth explain the comparison. Keep the provider and timestamp visible beside the result, including in the shared image.</div>
+<div class="box"><span class="tag">Solana · strong on inspection</span><h3>Show one onchain fact</h3>Point to a named pool and the specific mint. Show the read-only address lookup with a wallet you have permission to demonstrate. A judge can understand this without signing a transaction.</div>
+<div class="box"><span class="tag">Execution · needs proof</span><h3>Follow the same token across pages</h3>The deployed Today, story and asset pages showed different figures or sessions during separate reads. That may reflect refresh times or different sources. Check the timestamps and issuer before treating this as a pricing bug.</div>
+<div class="box"><span class="tag">Design and demo · mixed</span><h3>Good structure, competing priorities</h3>The dark cards, filters and bottom navigation work well. On desktop five summary tiles compete with the headline. On a narrow screen the headline and session badge fill most of the opening view. Put the gap beside the headline and move the indices below.</div>
+<div class="box warn"><span class="tag">Originality, accuracy and sharing · decisive</span><h3>Make one claim easy to check</h3>A shareable issuer comparison is harder to copy than a gainers list. Include both prices, both timestamps, the market session and the issuer. A price gap alone doesn’t establish an executable trade or explain why prices changed.</div>
+</div></section>
+<section id="demo"><small>Proposed recording · 2 min 20 sec</small><h2>Follow one stock all the way through</h2>
+<ol><li><b>0:00–0:20 · Ask the question.</b> “US shares stop trading. Solana tokens keep moving. How close is this token to the last available share price?” Choose a live example and state the actual market session.</li>
+<li><b>0:20–0:55 · Explain the gap.</b> Read the token price, the share quote and both times. Explain the two return windows. Show how an unavailable comparison is handled if a good example is visible.</li>
+<li><b>0:55–1:30 · Compare issuers.</b> Open the same underlying, compare two issuers and show one Solana pool. Explain which figures apply to one token and which cover the whole market.</li>
+<li><b>1:30–1:55 · Show repeat use.</b> Use the read-only wallet lookup if a suitable address is available. Otherwise show how to find the same token in Markets and sort by gap. Skip wallet setup and funding.</li>
+<li><b>1:55–2:20 · Leave a takeaway.</b> Save the dated image, show the sources and finish with the finding. Keep the simulator as a short optional follow-up. Cut the calendar tour and avoid a live swap.</li></ol></section>
+<footer><b>Review scope</b><p>Checked the <a href="https://truetrack.markllopart.workers.dev/">deployed app</a> in desktop and narrow web panes, read the Today, Markets, asset, story, simulator and wallet views, and compared the local project with the <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/">official track listing</a>. Production showed earlier copy. The local homepage had the revised wording. No wallet was connected for this review, no transactions were signed and no simulation was run. Public repository access was verified signed out. The video and submitted entry were not verified.</p></footer>
+</main>
+<script>
+const tasks=[
+['submit','15–25 min','Add the missing README images','The reviewed README contains no screenshots. The track asks for two to four. Capture Today, an issuer comparison and a chart from the final deployment. Hide personal wallet details.','Open the public repository signed out. Check that the images load and the setup instructions work.'],
+['submit','10–15 min','Check the version judges will see','Production still said “True or not” while the local copy had changed. Verify the intended build is deployed before taking screenshots. Check the public URL and demo video in a fresh session.','The live, README and video wording agree. The video opens without permission requests and lasts no more than three minutes.'],
+['app','15–25 min','Show both time windows in the movers table','Change the column labels to “Share since close”, “Token 24h” and “Price gap”. Put the same labels on mobile. Explain the gap in one line under Why.','A reader can explain the Roblox example without subtracting the two returns. Check the labels at 390 px.'],
+['app','10–15 min','Move the price comparison above the chart','The narrow Roblox page put seven days of charts before the current comparison. Move the quote pair, gap and times directly below the title. Keep the issuer visible.','The first screen answers how far the selected token is from its share. No scrolling past charts.'],
+['app','10–20 min','Label which numbers cover multiple issuers','The Roblox page names Backpack, but the history combines tokens and the depth list includes Robinhood markets. Add “Across issuers” above the chart and “All issuers and networks” above total depth. Keep Solana separate.','No reader can mistake combined depth for the amount available to trade in the selected token.'],
+['app','10–15 min','Carry the selected asset into Simulate','Both asset-page buttons open the generic simulator. The mover panel already passes the token ID. Reuse that behaviour on desktop and mobile.','Start from Roblox with a fresh browser, then with a saved plan. Verify the right issuer appears and existing plans survive.'],
+['app','20–40 min','Give shared stories a useful life','The dated URL no longer shows the story on the following day. Promote Save image and label the link “Latest story” if it leads to the current edition. Include the date in the image filename.','Open yesterday’s URL and check the fallback. The saved image still identifies the date, sources and finding.'],
+['later','30–60 min','Replace the generic recap with one comparison','Use the card above as the model. Reuse the current snapshot and let one click open the issuer comparison. Keep the existing recap as a fallback when a quote is missing.','Test a normal session, closed market and missing reference price. Never substitute a stale quote without labelling it.'],
+['later','20–40 min','Make refresh differences visible','Today and the daily story showed different leaders on separate reads. Surface the snapshot time by each headline and the price times beside each gap. Check whether both views use the same snapshot before changing caching.','When figures differ, the reader can identify the relevant issuer, source and time. Investigate matching timestamps with conflicting values before recording.']
+]
+let mode='all'
+const list=document.querySelector('#items')
+tasks.forEach(([group,time,title,why,test],i)=>{
+const el=document.createElement('article')
+el.className='item'
+el.dataset.group=group
+el.innerHTML='<div><label><input type="checkbox" aria-label="Mark task '+(i+1)+' complete"> '+String(i+1).padStart(2,'0')+'</label><small>'+time+'</small></div><div><h3>'+title+'</h3><p>'+why+'</p><p class="proof"><b>Check</b> · '+test+'</p></div>'
+list.append(el)
+const box=el.querySelector('input')
+try{box.checked=localStorage.getItem('tt-review-v1-'+i)==='1'}catch{}
+box.onchange=()=>{try{localStorage.setItem('tt-review-v1-'+i,box.checked?'1':'0')}catch{}update()}
+})
+function update(){
+for(const el of list.children)el.hidden=mode!=='all'&&el.dataset.group!==mode
+document.querySelector('#count').textContent=list.querySelectorAll(':checked').length+' of '+tasks.length+' done'
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+mode=b.dataset.filter
+document.querySelectorAll('button').forEach(t=>t.setAttribute('aria-pressed',String(t===b)))
+update()
+})
+update()
+</script></html>

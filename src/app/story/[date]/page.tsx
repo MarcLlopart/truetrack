@@ -37,6 +37,13 @@ async function DatedStory({ params }: Pick<PageProps<"/story/[date]">, "params">
     console.error("Story: build failed", error);
     return <StoryUnavailable />;
   }
-  if (!DATE.test(date) || date !== story.date) return <StoryNotArchived date={DATE.test(date) ? date : story.date} today={story.date} />;
+  if (!DATE.test(date) || date !== story.date) {
+    return (
+      <>
+        {DATE.test(date) ? <StoryNotArchived date={date} today={story.date} /> : null}
+        <StoryView story={story} />
+      </>
+    );
+  }
   return <StoryView story={story} />;
 }
