@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>truetrack · Recording script</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#eff4fa;font:17px/1.53 system-ui,sans-serif}
+main,header>div{max-width:820px;margin:auto;padding:0 24px}header{position:sticky;top:0;background:#101419f7;border-bottom:1px solid #303740;z-index:1}
+header>div,nav,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header>div{padding-block:14px;justify-content:space-between}
+button,a{color:#aac4ff;font:600 14px system-ui}button{border:1px solid #455264;background:#1a222e;padding:9px 16px;border-radius:20px;cursor:pointer}
+#start{color:#101419;background:#a0e8d0;border-color:transparent}time,output{font-variant-numeric:tabular-nums;font-weight:650}output{font-size:21px}
+h1{font-size:clamp(29px,5vw,47px);line-height:1.13;letter-spacing:-.04em;margin:28px 0 16px}summary{cursor:pointer;font-weight:650}
+details,aside{color:#c6d1de;font-size:15px}details{border:1px solid #36424d;border-radius:12px;padding:14px 18px;margin:18px 0 28px}
+li{margin:7px 0}section{border-top:1px solid #35404b;padding:23px 0;scroll-margin-top:106px}
+section.active{border-color:#90e2c4}section.active h2:before{content:'● ';color:#90e2c4}h2{font-size:17px;margin:0 0 9px}time{color:#90e2c4;margin-right:12px}
+p{font-size:clamp(20px,3vw,26px);line-height:1.47;letter-spacing:-.012em;margin:12px 0 4px}aside{color:#a7bddd}footer{font-size:14px;padding:20px 0 45px;color:#aab8ca}
+@media print{body,header{background:white;color:black}header{position:static}.controls,details,nav{display:none}section{break-inside:avoid;padding:12px 0}p{font-size:16px}time,aside,footer{color:#384c60}}
+</style>
+</head>
+<body>
+<header><div><strong>true<span style="color:#89adff">track</span> / demo</strong>
+<div class="controls"><output id="clock">0:00</output><button id="start">Start</button><button id="reset">Reset</button></div></div></header>
+<main>
+<h1>What happens to a stock token when Wall Street closes?</h1>
+<nav><a href="https://truetrack.markllopart.workers.dev/" target="_blank" rel="noopener">Today ↗</a>
+<a href="https://truetrack.markllopart.workers.dev/asset/roblox-backpack-securities" target="_blank" rel="noopener">Roblox ↗</a>
+<a href="https://truetrack.markllopart.workers.dev/simulate" target="_blank" rel="noopener">Simulator ↗</a>
+<a href="https://truetrack.markllopart.workers.dev/story" target="_blank" rel="noopener">Daily story ↗</a></nav>
+<details open><summary>Before recording · aim for 2 minutes 25 seconds</summary>
+<ol>
+<li>Open the four links above in separate desktop tabs. Record only the app window. Use a fresh browser profile to keep your wallet and saved plans off camera.</li>
+<li>On Roblox, check that the seven-day comparison includes a shaded weekend. Find the gap and both timestamps. If the share quote is missing, choose a liquid stock with two issuers and a share quote, and substitute its name.</li>
+<li>In the simulator, create a demo portfolio with Roblox, Apple and NVIDIA. Set Roblox to 30%, lock it, then set Apple to 40%. Run it once to check the data loads. Return to the editor and unlock Roblox before recording.</li>
+<li>Start the timer as you begin speaking. It highlights each section as you scroll. Read the white text only. Allow time for clicks and leave a few seconds on the last screen.</li>
+</ol></details>
+<section data-at="0"><h2><time>0:00</time>The question</h2>
+<aside>Today · Hold on the opening comparison. Point to the token, the share and the gap.</aside>
+<p>Imagine it’s Sunday and the Roblox token in your Solana wallet jumps. The US stock market is closed. How do you know what actually moved?</p>
+<p>I built truetrack to answer that question.</p></section>
+<section data-at="17"><h2><time>0:17</time>Read the two clocks</h2>
+<aside>Roblox · Show the issuer, the two prices and the times. Read the live gap sentence on screen if available.</aside>
+<p>Here’s the Roblox token issued by Backpack. CoinGecko gives us the token price. Next to it is the latest share quote. You can see when each was updated.</p>
+<p>The token’s change covers 24 hours. The stock’s change starts at the previous close. Those numbers can move in opposite directions even when the prices are almost identical.</p></section>
+<section data-at="47"><h2><time>0:47</time>Show the weekend</h2>
+<aside>Click View chart → 7d. Hover over a candle. Switch to Compare with share → Full week. Follow the line across the weekend.</aside>
+<p>Each candle shows the open, high, low and close for this token. Now I’ll switch to the combined price across issuers and compare it with the share.</p>
+<p>See this shaded stretch? The token keeps trading. There’s no fresh share quote here, so truetrack leaves a gap in the chart. We can follow the token price without guessing what the stock was worth.</p></section>
+<section data-at="79"><h2><time>1:19</time>Why the issuer matters</h2>
+<aside>Show Same stock, other issuers. Scroll to Market depth and point to a named Solana pool.</aside>
+<p>Two tokens can track the same company and trade very differently. Here I can check the price gap and trading volume for each issuer. Then I can see the Solana pools behind this particular token. That helps me judge how much weight to give the quoted price.</p></section>
+<section data-at="104"><h2><time>1:44</time>Try a different mix</h2>
+<aside>Prepared simulator tab · Lock Roblox at 30%. Change Apple to 50% and press Enter. Point to NVIDIA at 20%. Click Simulate and show the fan chart.</aside>
+<p>Now I’ll keep Roblox at thirty percent and move Apple to fifty. NVIDIA takes the remaining twenty.</p>
+<p>When I run the simulation, I get a range of possible outcomes based on historical prices. I can see how far apart the results are and how often I break even or lose money.</p></section>
+<section data-at="130"><h2><time>2:10</time>Leave one takeaway</h2>
+<aside>Daily story · Show the date, Save image and the source credits. End on the truetrack name.</aside>
+<p>And I can share today’s findings in one image. That’s truetrack. When a token moves, you can check the share, the issuer and the market behind it.</p></section>
+<footer>Target finish 2:25 · Maximum 3:00 · Leave the CoinGecko attribution visible. No transaction or wallet connection is needed.</footer>
+</main>
+<script>
+const clock=document.querySelector('#clock'),start=document.querySelector('#start'),sections=[...document.querySelectorAll('section')];
+let offset=0,started=null;
+function elapsed(){return offset+(started===null?0:performance.now()-started)}
+function draw(){
+ const t=Math.floor(elapsed()/1000);
+ clock.textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+ clock.style.color=t>=165?'#ffa28f':'';
+ sections.forEach((s,i)=>s.classList.toggle('active',(started!==null||offset>0)&&t>=+s.dataset.at&&t<+(sections[i+1]?.dataset.at??180)));
+}
+start.onclick=()=>{
+ if(started===null){document.querySelector('details').open=false;started=performance.now();start.textContent='Pause'}
+ else{offset=elapsed();started=null;start.textContent='Resume'}
+ draw();
+};
+document.querySelector('#reset').onclick=()=>{offset=0;started=null;start.textContent='Start';draw()};
+setInterval(draw,250);
+</script>
+</body></html>

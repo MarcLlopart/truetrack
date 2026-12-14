@@ -58,7 +58,7 @@
 
   <div class="deadline">
     <div class="big">Deadline: Tue 15 Dec 2026, 23:59:59 UTC</div>
-    <p>About 1.5 days left. Results on 22 Dec. Submit on <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/">the Superteam Earn listing</a>. You can usually edit a submission until the deadline, so submit early and update.</p>
+    <p>Results on 22 Dec. Submit on <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/">the Superteam Earn listing</a>. You can usually edit a submission until the deadline, so submit early and update.</p>
   </div>
 
   <h2>Submission form</h2>
@@ -67,11 +67,11 @@
     <tr><td>Project name</td><td><span class="pill done">Ready</span></td><td>truetrack</td></tr>
     <tr><td>One-line pitch</td><td><span class="pill done">Draft below</span></td><td>Review the draft.</td></tr>
     <tr><td>Public GitHub repo</td><td><span class="pill done">Public</span></td><td><a href="https://github.com/MarcLlopart/truetrack">MarcLlopart/truetrack</a> is accessible without signing in.</td></tr>
-    <tr><td>Demo video (≤ 3 min)</td><td><span class="pill todo">Not made</span></td><td>YouTube, Loom or X. Script below. Best recorded on the deployed site.</td></tr>
+    <tr><td>Demo video (≤ 3 min)</td><td><span class="pill todo">Record</span></td><td><a href="demo-script.html">2:25 script and timer</a></td></tr>
     <tr><td>Role of the Coingecko API</td><td><span class="pill done">Draft below</span></td><td>Endpoint list taken from the code.</td></tr>
     <tr><td>How it uses Solana</td><td><span class="pill done">Draft below</span></td><td>Wallet, onchain holdings and history, signed swaps, Blinks.</td></tr>
     <tr><td>Team X handles</td><td><span class="pill q">You</span></td><td>Your X handle (and anyone else's).</td></tr>
-    <tr><td>Live URL (not required, strongly helps)</td><td><span class="pill todo">Not deployed</span></td><td>Cloudflare is blocked by an OpenNext bug; Vercel works as is. See "Deploy".</td></tr>
+    <tr><td>Live URL</td><td><span class="pill done">Deployed</span></td><td><a href="https://truetrack.markllopart.workers.dev/">truetrack.markllopart.workers.dev</a></td></tr>
   </table>
 
   <h2>Rules check</h2>
@@ -107,52 +107,12 @@
   <h3>How it uses Solana</h3>
   <div class="draft">Wallet sign-in (Privy: Phantom, Solflare, Backpack, WalletConnect QR, or email with an embedded wallet). Holdings read from Token and Token-2022 accounts, and PnL/ROI rebuilt from the wallet's onchain transactions via Helius. Buying a token or a whole simulated portfolio builds Jupiter USDC swaps that the user reviews and signs in their own wallet. Deposits into the embedded wallet. Solana Actions/Blinks share an asset or the daily story with buy buttons.</div>
 
-  <h2>Demo video (≤ 3 min): suggested script</h2>
+  <h2>Record and submit</h2>
   <ol>
-    <li><b>0:00–0:15 Hook:</b> "Tokenised stocks trade 24/7 on Solana. Do they actually follow the real stock?" Today page, summary band.</li>
-    <li><b>0:15–0:50 Token vs share price:</b> tracking meter, a token on a different price basis, closed-market drift on an asset page.</li>
-    <li><b>0:50–1:25 Why it moved:</b> open "Why" on a mover: earnings, news with dates, vs market. Key dates and the calendar.</li>
-    <li><b>1:25–2:10 Simulate and buy:</b> template → simulate (headline numbers, fan chart) → swap plan → sign in the wallet.</li>
-    <li><b>2:10–2:40 Wallet:</b> connect, holdings, PnL and ROI; deposit.</li>
-    <li><b>2:40–3:00 Share:</b> Daily story card and a Blink. Close on "Data: Coingecko API, Solana".</li>
-  </ol>
-
-  <h2>Deploy</h2>
-  <div class="cards">
-    <div class="card"><h3><span class="pill q">Recommended</span> Vercel now</h3>
-      <p>Runs this Next.js version natively; free Hobby plan suits a non-commercial project. Import the repo, set the env vars, deploy, then add the URL to Privy (and Reown if used). About 20 minutes.</p></div>
-    <div class="card"><h3><span class="pill todo">Blocked</span> Cloudflare</h3>
-      <p>Pages with live sections show only placeholders (OpenNext bugs #1318/#1369). Needs Workers Paid. Config and <code>docs/deploy-cloudflare.md</code> are ready for later.</p></div>
-  </div>
-  <p class="meta">Env vars to set: COINGECKO_API_KEY, SOLANA_RPC_URL, JUPITER_API_KEY, ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY, NEXT_PUBLIC_PRIVY_APP_ID, optional NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID and FRED_API_KEY.</p>
-
-  <h2>What's missing</h2>
-  <table>
-    <tr><th>Item</th><th>Who</th><th>Notes</th></tr>
-    <tr><td>Repo public</td><td><span class="pill done">Verified</span></td><td>Checked signed out on 14 December 2026.</td></tr>
-    <tr><td>Deploy</td><td><span class="pill q">You</span> + agent</td><td>Vercel account and import; agent prepares config and checks the live site.</td></tr>
-    <tr><td>Demo video</td><td><span class="pill q">You</span></td><td>Record after deploy, using the script.</td></tr>
-    <tr><td>README</td><td>Agent</td><td>"How Coingecko is used", "How Solana is used" and Screenshots are still placeholders.</td></tr>
-    <tr><td>One real swap</td><td><span class="pill q">You</span></td><td>$1–2; also good footage for the video.</td></tr>
-    <tr><td>X handles, form</td><td><span class="pill q">You</span></td><td>Paste the drafts above.</td></tr>
-    <tr><td>FRED key</td><td><span class="pill q">Optional</span></td><td>Adds CPI/jobs to "Why"; otherwise replace "Not covered yet" with a calendar link.</td></tr>
-  </table>
-
-  <h2>Agents can start now</h2>
-  <table>
-    <tr><th>Task</th><th>Pane</th><th>Output</th></tr>
-    <tr><td>A. README for judges</td><td>Data pane</td><td>Pitch, features, what's new vs the recipe, Coingecko endpoint list, Solana use, architecture, setup, screenshots (taken from the running app).</td></tr>
-    <tr><td>B. Vercel readiness</td><td>Deploy pane</td><td>Confirm the build on Vercel settings, env list, <code>docs/deploy-vercel.md</code>, a post-deploy smoke test script.</td></tr>
-    <tr><td>C. Demo-path QA</td><td>UI pane</td><td>Walk the video script end to end on phone and desktop; fix anything that breaks or looks unfinished; Coingecko attribution audit.</td></tr>
-    <tr><td>D. Demo data and copy</td><td>Wallet pane</td><td>Pick good demo assets and a wallet with history; make sure empty states read well for a first-time viewer.</td></tr>
-  </table>
-
-  <h2>Suggested order</h2>
-  <ol>
-    <li>Today: start A–D; create the Vercel project.</li>
-    <li>Today evening: deploy, smoke test, add the URL to Privy, one real swap.</li>
-    <li>Tomorrow morning: record and upload the video; submit the form with the live URL.</li>
-    <li>Before 23:59 UTC tomorrow: final README and screenshots, edit the submission if needed.</li>
+    <li>Open the <a href="demo-script.html">timed recording script</a>. Prepare the four tabs and the sample portfolio before starting the timer.</li>
+    <li>Record on the <a href="https://truetrack.markllopart.workers.dev/">live Cloudflare site</a>. Keep the CoinGecko credits visible. The demo needs no wallet connection.</li>
+    <li>Upload the recording and check that the video, app and repository open in a signed-out browser.</li>
+    <li>Review the form drafts above, add the team handles and links, then submit through Superteam Earn.</li>
   </ol>
 
   <footer>Sources: <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data/">Superteam Earn listing</a> · <a href="https://faint-thicket-5vqq.here.now/">Long Tail Builder Kit</a> · <a href="https://devgrantsdaily.com/items/2026-12-08-long-tail-coingecko-solana-hackathon-2026/">devgrantsdaily</a> · <a href="https://solanacompass.com/news/solana-perps-and-prediction-markets-hackathon-offers-51k-as-superteam-and-coingecko-open-the-long-tail-hackathon">Solana Compass</a></footer>
